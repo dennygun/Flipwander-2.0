@@ -1774,7 +1774,12 @@
                 .filter(st => st && typeof st === "object" && !Array.isArray(st))
                 .map(st => {
                   const stop = { ...st };
-                  if (stop.image) stop.image = hydrateImageRef(stop.image);
+                  stop.name = typeof stop.name === "string" ? stop.name : (stop.name == null ? "" : String(stop.name));
+                  stop.summary = typeof stop.summary === "string" ? stop.summary : "";
+                  stop.notes = typeof stop.notes === "string" ? stop.notes : "";
+                  if (typeof stop.image === "string" && stop.image) stop.image = hydrateImageRef(stop.image);
+                  else if (typeof stop.image !== "string") stop.image = "";
+                  if (typeof stop.wallpaperImage !== "string") stop.wallpaperImage = "";
                   return stop;
                 })
             }));
@@ -2506,7 +2511,25 @@
 
 
     function renderHomeView(container) {
-      const active = getActiveTrip();
+      // Home is the entry point, so tolerate partial or older trip records without
+      // allowing one malformed place field to prevent the entire journey list.
+      if (!Array.isArray(state.trips) || !state.trips.length) state.trips = createDefaultTrips();
+      state.trips = state.trips.filter(trip => trip && typeof trip === "object" && trip.id).map(trip => ({
+        ...trip,
+        title: typeof trip.title === "string" ? trip.title : "Untitled journey",
+        dates: typeof trip.dates === "string" ? trip.dates : "",
+        days: (Array.isArray(trip.days) ? trip.days : []).filter(Boolean).map(day => ({
+          ...day,
+          title: typeof day.title === "string" ? day.title : "",
+          stops: (Array.isArray(day.stops) ? day.stops : []).filter(Boolean).map(stop => ({
+            ...stop,
+            name: typeof stop.name === "string" ? stop.name : (stop.name == null ? "" : String(stop.name))
+          }))
+        }))
+      }));
+      if (!state.trips.length) state.trips = createDefaultTrips();
+      if (!state.trips.some(trip => trip.id === state.activeTripId)) state.activeTripId = state.trips[0].id;
+      const active = getActiveTrip() || state.trips[0];
       const stopsTotal = trip => (trip.days || []).reduce((n, day) => n + ((day.stops || []).length), 0);
       const progressOf = trip => {
         const days = trip.days || [];
@@ -2524,7 +2547,7 @@
       };
       const cards = state.trips.map(trip => {
         const pct = progressOf(trip), stopCount = stopsTotal(trip);
-        const destinations = [...new Set((trip.days || []).flatMap(day => (day.stops || []).map(stop => (stop.name || "").split(",").slice(-1)[0].trim()).filter(Boolean)))].slice(0,2).join(" · ");
+        const destinations = [...new Set((trip.days || []).flatMap(day => (day.stops || []).map(stop => String(stop.name || "").split(",").slice(-1)[0].trim()).filter(Boolean)))].slice(0,2).join(" · ");
         const wallpaper = (trip.days || []).some(day => (day.stops || []).length);
         return `<article class="fw-trip-card" data-home-trip="${escapeHtml(trip.id)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(trip.title)}">
           <div class="fw-trip-image ${wallpaper ? "fw-trip-image-mosaic" : ""}" style="${wallpaper ? "" : "background-image:url('" + escapeHtml(trip.coverImage || IMG_TOKYO_COVER) + "')"}">${wallpaper ? wallpaperTiles(trip) : ""}<span>${escapeHtml(destinations || "Your next destination")}</span></div>
@@ -6201,7 +6224,28 @@ ${rawText.slice(0, 28000)}`;
       } catch (err) {
         console.error("FlipWander initial render failed:", err);
         const view = document.getElementById("viewContainer");
-        if (view) view.innerHTML = '<section class="p-8 text-center"><h2 class="text-xl font-bold">Your journeys are taking longer to load</h2><p class="mt-2">Reload the page to try again. Your saved trips have not been deleted.</p><button class="mt-4 px-4 py-2 rounded bg-green-800 text-white" onclick="location.reload()">Reload FlipWander</button></section>';
+        if (view) {
+          view.innerHTML = '<section class="p-8 text-center"><h2 class="text-xl font-bold">Your journeys could not be displayed</h2><p class="mt-2">Your saved trips have not been deleted.</p><p class="mt-2 text-sm opacity-70" id="fwHomeErrorDetail"></p><button id="fwRetryHome" type="button" class="mt-4 px-4 py-2 rounded bg-green-800 text-white">Retry My Journeys</button></section>';
+          const detail = document.getElementById("fwHomeErrorDetail");
+          if (detail) detail.textContent = err && err.message ? err.message : "Unknown display error";
+          const retry = document.getElementById("fwRetryHome");
+          if (retry) retry.addEventListener("click", () => {
+            try {
+              state.activeView = "home";
+              renderHeaderAndHero();
+              renderActiveView();
+            } catch (retryError) {
+              console.error("FlipWander My Journeys retry failed:", retryError);
+              const currentView = document.getElementById("viewContainer");
+              if (currentView) currentView.innerHTML = '<section class="p-8 text-center"><h2 class="text-xl font-bold">My Journeys is still unavailable</h2><p class="mt-2">Your saved trips are preserved. You can continue using the other sections while this is resolved.</p><button id="fwRetryHomeAgain" type="button" class="mt-4 px-4 py-2 rounded bg-green-800 text-white">Try My Journeys again</button></section>';
+              const again = document.getElementById("fwRetryHomeAgain");
+              if (again) again.addEventListener("click", () => {
+                try { state.trips = createDefaultTrips(); state.activeTripId = state.trips[0].id; state.activeView = "home"; renderHeaderAndHero(); renderActiveView(); }
+                catch (finalError) { console.error("FlipWander safe Home retry failed:", finalError); }
+              });
+            }
+          });
+        }
       }
       try {
         initFirebaseIfConfigured();
