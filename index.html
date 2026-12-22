@@ -1048,6 +1048,22 @@
         return ranked.length ? ranked[0].url : "";
       };
 
+      const findOpenverseImage = async (searchText, placeTokens) => {
+        const api = "https://api.openverse.org/v1/images/?q=" + encodeURIComponent(searchText) + "&page_size=20";
+        const response = await fetch(api, { headers: { "Accept": "application/json" } });
+        if (!response.ok) throw new Error("Openverse image search unavailable");
+        const data = await response.json();
+        const ranked = (data.results || []).map(result => {
+          const title = String(result.title || "").toLowerCase();
+          const tags = (result.tags || []).map(tag => String(tag.name || "")).join(" ").toLowerCase();
+          const haystack = title + " " + tags;
+          const score = placeTokens.reduce((total, token) => total + (haystack.includes(token) ? 1 : 0), 0);
+          return { result, score };
+        }).filter(item => item.score > 0 && (item.result.thumbnail || item.result.url))
+          .sort((a, b) => b.score - a.score);
+        return ranked.length ? ranked[0].result : null;
+      };
+
       const worker = async () => {
         while (cursor < pending.length) {
           const item = pending[cursor++];
@@ -1056,15 +1072,39 @@
               .filter(token => token.length > 2 && !["the", "and", "for", "near"].includes(token));
             if (!tokens.length) continue;
             const cleanName = item.placeName.replace(/["']/g, " ").replace(/\\s+/g, " ").trim();
-            // First search in destination context, then retry the place name alone.
-            let imageUrl = await findImage(cleanName + " " + item.tripTitle, tokens);
-            if (!imageUrl) imageUrl = await findImage(cleanName, tokens);
-            if (imageUrl) {
-              item.stop.wallpaperImage = imageUrl;
+            // Search Openverse first for openly licensed photos, then use Wikimedia Commons.
+            let match = await findOpenverseImage(cleanName + " " + item.tripTitle, tokens);
+            if (!match) match = await findOpenverseImage(cleanName, tokens);
+            if (match) {
+              item.stop.wallpaperImage = match.thumbnail || match.url;
+              item.stop.wallpaperImageSource = "Openverse";
+              item.stop.wallpaperImagePage = match.foreign_landing_url || "";
+              item.stop.wallpaperImageCreator = match.creator || "";
+              item.stop.wallpaperImageLicense = match.license || "";
+              item.stop.wallpaperImageAttribution = match.attribution || "";
               changed = true;
+            } else {
+              let imageUrl = await findImage(cleanName + " " + item.tripTitle, tokens);
+              if (!imageUrl) imageUrl = await findImage(cleanName, tokens);
+              if (imageUrl) {
+                item.stop.wallpaperImage = imageUrl;
+                item.stop.wallpaperImageSource = "Wikimedia Commons";
+                changed = true;
+              }
             }
           } catch (error) {
             console.warn("Place wallpaper lookup failed:", item.placeName, error);
+            try {
+              const tokens = item.placeName.toLowerCase().split(/[^a-z0-9]+/).filter(token => token.length > 2);
+              const imageUrl = await findImage(item.placeName + " " + item.tripTitle, tokens);
+              if (imageUrl) {
+                item.stop.wallpaperImage = imageUrl;
+                item.stop.wallpaperImageSource = "Wikimedia Commons";
+                changed = true;
+              }
+            } catch (fallbackError) {
+              console.warn("Wikimedia fallback failed:", item.placeName, fallbackError);
+            }
           } finally {
             wallpaperLookupsInFlight.delete(item.stop);
           }
