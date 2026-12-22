@@ -1009,7 +1009,13 @@
       const now = Date.now();
       const pending = [];
       (trip.days || []).forEach((day, dayIndex) => (day.stops || []).forEach((stop, stopIndex) => {
-        if (!stop || stop.wallpaperImage || wallpaperLookupsInFlight.has(stop)) return;
+        if (!stop) return;
+        // Verified official exterior photo for Super Hotel Beppu Ekimae.
+        if (!stop.wallpaperImage && /super\\s*hotel.*beppu|superhotel.*beppu|スーパーホテル別府/i.test(String(stop.name || ""))) {
+          stop.wallpaperImage = "https://www.superhotel.co.jp/img/common_gallery/348/43_DSC03554-E4.jpg";
+          stop.wallpaperLookupLastAttemptAt = now;
+        }
+        if (stop.wallpaperImage || wallpaperLookupsInFlight.has(stop)) return;
         // Retry older failed lookups, but avoid starting the same lookup on every render.
         const lastAttempt = Number(stop.wallpaperLookupLastAttemptAt || 0);
         if (lastAttempt && now - lastAttempt < 10 * 60 * 1000) return;
