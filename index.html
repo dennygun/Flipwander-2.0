@@ -3238,6 +3238,9 @@
 
       const openDayMapBtn = document.getElementById("openDayMapBtn");
       if (openDayMapBtn) openDayMapBtn.addEventListener("click", () => {
+        // Keep the day selected in Book Mode when opening the map on every viewport.
+        state.mapScope = dayIdx;
+        state.activeDayIndex = dayIdx;
         state.activeView = "map";
         saveState();
         renderHeaderAndHero();
