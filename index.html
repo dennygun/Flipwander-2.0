@@ -2125,7 +2125,7 @@
           : state.trips[0].id;
         const trip = getActiveTrip() || state.trips[0];
         state.activeDayIndex = typeof parsed.activeDayIndex === "number"
-          ? Math.max(-1, Math.min(parsed.activeDayIndex, Math.max(0, trip.days.length - 1)))
+          ? Math.max(-1, Math.min(parsed.activeDayIndex, trip.days.length - 1))
           : -1;
         const allowedViews = ["home", "flip", "edit", "grid", "map", "checklist", "budget"];
         state.activeView = allowedViews.includes(parsed.activeView) ? parsed.activeView : "home";
