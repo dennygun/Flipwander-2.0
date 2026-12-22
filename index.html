@@ -942,13 +942,44 @@
     const IMG_MEIJI = "https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=1200&q=85";
     const IMG_BALI_COVER = "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1600&q=85";
 
-    // Build a destination-specific wallpaper for newly created journeys.
-    // The image service resolves the city/country query instead of reusing the Tokyo preset.
-    function getDestinationWallpaperUrl(tripTitle) {
+    // Resolve a real destination photo from Wikimedia Commons.
+    // Always retain a local app fallback so a blocked image service never leaves a blank cover.
+    function getTripDestinationQuery(tripTitle) {
       const raw = String(tripTitle || "").trim();
-      const destination = (raw.split(":")[0] || raw).split("|")[0].trim();
-      const query = destination || raw || "travel destination";
-      return "https://loremflickr.com/1600/900/" + encodeURIComponent(query + ",travel,landmark");
+      return (raw.split(":")[0] || raw).split("|")[0].trim() || raw || "travel destination";
+    }
+
+    async function loadDestinationWallpaper(trip) {
+      if (!trip || !trip.id) return;
+      const query = getTripDestinationQuery(trip.title);
+      const fallback = IMG_TOKYO_COVER;
+      try {
+        const api = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
+          encodeURIComponent("filetype:bitmap " + query + " landmark") +
+          "&gsrnamespace=6&gsrlimit=12&prop=imageinfo&iiprop=url&iiurlwidth=1600&format=json&origin=*";
+        const response = await fetch(api);
+        if (!response.ok) throw new Error("Image search unavailable");
+        const data = await response.json();
+        const pages = Object.values((data.query && data.query.pages) || {});
+        const candidate = pages.find(page => page.imageinfo && page.imageinfo[0] && page.imageinfo[0].thumburl);
+        if (!candidate) throw new Error("No destination photo found");
+        const imageUrl = candidate.imageinfo[0].thumburl;
+        const current = state.trips.find(item => item.id === trip.id);
+        if (!current) return;
+        current.coverImage = imageUrl;
+        saveState();
+        if (state.activeTripId === trip.id) {
+          renderHeaderAndHero();
+          renderActiveView();
+        }
+      } catch (error) {
+        console.warn("Destination wallpaper lookup failed:", error);
+        const current = state.trips.find(item => item.id === trip.id);
+        if (current && !current.coverImage) {
+          current.coverImage = fallback;
+          saveState();
+        }
+      }
     }
 
     const PRESET_IMAGES = {
@@ -5749,13 +5780,14 @@ ${rawText.slice(0, 28000)}`;
           dates: label,
           currency: "IDR",
           currencySymbol: "Rp ",
-          coverImage: getDestinationWallpaperUrl(document.getElementById("ntTitle").value.trim()),
+          coverImage: IMG_TOKYO_COVER,
           collaborators: [state.user ? state.user.name : "You"],
           days,
           checklist: [{ id: "ck1", text: "Confirm flights & hotel check-in", category: "Bookings", done: false }],
           expenses: []
         };
         state.trips.unshift(newTrip);
+        loadDestinationWallpaper(newTrip);
         state.activeTripId = newTrip.id;
         state.activeDayIndex = 0;
         state.activeView = "edit";
