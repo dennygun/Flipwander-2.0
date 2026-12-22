@@ -731,6 +731,20 @@
 }
 </style>
 
+<style id="fw-kyushu-home-wallpaper">
+.fw-home-photo-mosaic{background:#26382e!important;overflow:hidden;isolation:isolate}
+.fw-wallpaper-grid{position:absolute;inset:0;display:grid;grid-template-columns:1.15fr .85fr 1fr;grid-template-rows:1fr 1fr;gap:4px;padding:4px}
+.fw-wallpaper-tile{position:relative;min-width:0;min-height:0;background-size:cover;background-position:center;overflow:hidden}
+.fw-wallpaper-tile:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(12,20,16,.72))}
+.fw-wallpaper-tile span{position:absolute;z-index:1;left:9px;right:7px;bottom:8px;color:#fff;font:500 10px/1.2 'DM Sans',sans-serif;text-shadow:0 1px 5px #000;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fw-wallpaper-tile-1{grid-row:span 2}.fw-wallpaper-tile-4{grid-column:2}.fw-wallpaper-tile-5{grid-column:3;grid-row:1}.fw-wallpaper-tile-6{grid-column:2;grid-row:2}.fw-wallpaper-tile-7,.fw-wallpaper-tile-8{display:none}
+.fw-home-photo-mosaic>.fw-home-photo-count,.fw-home-photo-mosaic>.fw-home-photo-note{z-index:3}
+.fw-trip-image-mosaic{display:grid;grid-template-columns:1.1fr .9fr;grid-template-rows:1fr 1fr;gap:3px;padding:3px;background:#26382e}
+.fw-trip-image-mosaic .fw-wallpaper-tile-1{grid-row:span 2}
+.fw-trip-image-mosaic .fw-wallpaper-tile-4,.fw-trip-image-mosaic .fw-wallpaper-tile-5,.fw-trip-image-mosaic .fw-wallpaper-tile-6,.fw-trip-image-mosaic .fw-wallpaper-tile-7,.fw-trip-image-mosaic .fw-wallpaper-tile-8{display:none}
+.fw-trip-image-mosaic>span{z-index:4;bottom:8px;left:9px}
+@media(max-width:760px){.fw-home-photo-mosaic .fw-wallpaper-tile span{font-size:9px}.fw-trip-image-mosaic{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.fw-trip-image-mosaic .fw-wallpaper-tile-1{grid-row:span 2}}
+</style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-flip-red selection:text-white">
 
@@ -2258,11 +2272,22 @@
         return Math.round((days.filter(day => (day.stops || []).length > 0).length / days.length) * 100);
       };
       const dateLabel = trip => trip.dates || (trip.startDate ? new Date(trip.startDate + "T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}) : "Dates to be decided");
+      const isKyushuTrip = trip => /kyushu/i.test((trip.title || "") + " " + (trip.subtitle || ""));
+      const wallpaperTiles = trip => {
+        const places = (trip.days || []).flatMap((day, di) => (day.stops || []).map((stop, si) => ({
+          name: stop.name || day.title || "Kyushu",
+          image: stop.image || (day.stops || []).find(x => x.image)?.image || trip.coverImage || IMG_TOKYO_COVER,
+          day: di
+        }))).slice(0,8);
+        if (!places.length) return "";
+        return places.map((place, i) => `<div class="fw-wallpaper-tile fw-wallpaper-tile-${i+1}" style="background-image:url('${escapeHtml(place.image)}')"><span>${escapeHtml(place.name)}</span></div>`).join("");
+      };
       const cards = state.trips.map(trip => {
         const pct = progressOf(trip), stopCount = stopsTotal(trip);
         const destinations = [...new Set((trip.days || []).flatMap(day => (day.stops || []).map(stop => (stop.name || "").split(",").slice(-1)[0].trim()).filter(Boolean)))].slice(0,2).join(" · ");
+        const wallpaper = isKyushuTrip(trip);
         return `<article class="fw-trip-card" data-home-trip="${escapeHtml(trip.id)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(trip.title)}">
-          <div class="fw-trip-image" style="background-image:url('${escapeHtml(trip.coverImage || IMG_TOKYO_COVER)}')"><span>${escapeHtml(destinations || "Your next destination")}</span></div>
+          <div class="fw-trip-image ${wallpaper ? "fw-trip-image-mosaic" : ""}" style="${wallpaper ? "" : "background-image:url('" + escapeHtml(trip.coverImage || IMG_TOKYO_COVER) + "')"}">${wallpaper ? wallpaperTiles(trip) : ""}<span>${escapeHtml(destinations || "Your next destination")}</span></div>
           <div class="fw-trip-body"><div class="fw-trip-title">${escapeHtml(trip.title)}</div>
             <div class="fw-trip-meta"><span>${escapeHtml(dateLabel(trip))}</span><span>${(trip.days || []).length} days</span></div>
             <div class="fw-progress"><i style="width:${pct}%"></i></div>
@@ -2274,7 +2299,8 @@
           <h1 class="fw-home-title">Make room for<br><em>the journey.</em></h1>
           <p class="fw-home-copy">Thoughtful travel planning, beautiful itineraries, and all the little details that turn a trip into a story worth remembering.</p>
           <div class="fw-home-actions"><button class="fw-home-btn fw-home-btn-primary" id="fwCreateTrip">＋ &nbsp; Plan a journey</button><button class="fw-home-btn fw-home-btn-secondary" id="fwExploreTrips">Explore journeys</button></div>
-        </div><div class="fw-home-photo" style="background-image:url('${escapeHtml(active.coverImage || IMG_TOKYO_COVER)}')">
+        </div><div class="fw-home-photo ${isKyushuTrip(active) ? "fw-home-photo-mosaic" : ""}" style="${isKyushuTrip(active) ? "" : "background-image:url('" + escapeHtml(active.coverImage || IMG_TOKYO_COVER) + "')"}">
+          ${isKyushuTrip(active) ? '<div class="fw-wallpaper-grid">' + wallpaperTiles(active) + '</div>' : ""}
           <div class="fw-home-photo-count">FEATURED JOURNEY</div><div class="fw-home-photo-note"><small>${escapeHtml(active.dates || "Your travel collection")}</small><strong>${escapeHtml(active.title || "Your next journey")}</strong></div>
         </div></section>
         <section id="fwJourneys"><div class="fw-section-head"><div><div class="fw-eyebrow">Your travel collection</div><h2>Journeys in progress</h2></div><span class="fw-trip-status">${state.trips.length} saved ${state.trips.length === 1 ? "journey" : "journeys"}</span></div>
