@@ -742,6 +742,25 @@
     .fw-book-day-wallpaper-tile span{position:absolute;z-index:1;left:7px;right:5px;bottom:7px;color:#fff;font:600 9px/1.2 "DM Sans",sans-serif;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
     .fw-book-day-tile>img{display:none}
   </style>
+<style id="daily-edition-wallpaper-card">
+      .fw-daily-wallpaper-card{overflow:hidden;border:1px solid #dedbd2;border-radius:14px;background:#fff;box-shadow:0 8px 24px rgba(32,41,35,.08)}
+      .fw-daily-wallpaper-tile{position:relative;min-height:390px;height:clamp(390px,58vh,620px);overflow:hidden;border-radius:0;cursor:default}
+      .fw-daily-wallpaper-tile .fw-book-day-wallpaper{position:absolute;inset:0;display:grid;gap:3px;background:#294b3b}
+      .fw-daily-wallpaper-tile .fw-book-day-wallpaper.count-1{grid-template-columns:1fr}
+      .fw-daily-wallpaper-tile .fw-book-day-wallpaper.count-2{grid-template-columns:1fr 1fr}
+      .fw-daily-wallpaper-tile .fw-book-day-wallpaper.count-3,.fw-daily-wallpaper-tile .fw-book-day-wallpaper.count-4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+      .fw-daily-wallpaper-tile .fw-book-day-wallpaper.count-5,.fw-daily-wallpaper-tile .fw-book-day-wallpaper.count-6{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)}
+      .fw-daily-wallpaper-tile .fw-book-day-wallpaper-tile{position:relative;min-width:0;min-height:0;overflow:hidden;background:linear-gradient(145deg,#294b3b,#b87960)}
+      .fw-daily-wallpaper-tile .fw-book-day-wallpaper-tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+      .fw-daily-wallpaper-tile .fw-book-day-wallpaper-tile span{position:absolute;left:7px;right:7px;bottom:7px;color:white;font-size:10px;font-weight:700;line-height:1.2;text-shadow:0 1px 5px #000;background:linear-gradient(transparent,rgba(0,0,0,.58));padding:14px 4px 3px}
+      .fw-daily-wallpaper-tile .fw-book-tile-shade{position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(12,22,17,.88));pointer-events:none}
+      .fw-daily-wallpaper-tile .fw-book-tile-copy{position:absolute;left:20px;right:20px;bottom:22px;color:#fff;z-index:2}
+      .fw-daily-wallpaper-tile .fw-book-tile-copy .fw-book-kicker{font-size:10px;letter-spacing:1.8px;font-weight:700}
+      .fw-daily-wallpaper-tile .fw-book-tile-copy h2{font:700 clamp(24px,3vw,34px)/1.08 'Playfair Display',serif;margin:9px 0}
+      .fw-daily-wallpaper-tile .fw-book-tile-copy p{font-size:11px;font-weight:600}
+      .fw-daily-wallpaper-actions{padding:12px}
+      @media(max-width:767px){.fw-daily-wallpaper-tile{height:clamp(280px,48vh,440px);min-height:280px}.fw-daily-wallpaper-tile .fw-book-tile-copy{left:16px;right:16px;bottom:18px}}
+    </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-flip-red selection:text-white">
 
@@ -3184,24 +3203,38 @@
         <!-- Pure Read-Only Book Spread (Swipeable) -->
         <div id="bookSpreadContainer" class="fw-magazine-day grid grid-cols-1 lg:grid-cols-12 gap-6 ${animClass}">
           <aside class="fw-magazine-contents lg:col-span-4 space-y-4">
-            <div class="fw-magazine-chapter-card bg-white border border-flip-rule rounded-xl p-6 magazine-shadow lg:sticky lg:top-44">
-              <div class="text-[11px] font-bold uppercase tracking-widest text-flip-red mb-2">CHAPTER ${String(dayIdx + 1).padStart(2,"0")}</div>
-              <h2 class="font-editorial text-2xl sm:text-3xl font-extrabold text-flip-dark leading-tight mb-3">${escapeHtml(day.title)}</h2>
-              <p class="text-sm text-flip-muted leading-relaxed mb-5">${escapeHtml(day.editorialNote)}</p>
-
-              <div class="border-t border-flip-rule pt-4 space-y-2.5 text-xs">
-                <div class="flex items-center justify-between">
-                  <span class="text-flip-muted">Planned Stops</span>
-                  <span class="font-bold">${day.stops.length} places</span>
-                </div>
-                <div class="flex items-center justify-between">
-                  <span class="text-flip-muted">Est. Transit Time</span>
-                  <span class="font-bold text-flip-red">${transitSummary.totalMin} min (${transitSummary.totalKm} km)</span>
-                </div>
-              </div>
-
-              <div class="mt-5 pt-4 border-t border-flip-rule">
-                <button id="openDayMapBtn" class="w-full py-2 rounded-md bg-flip-paper border border-flip-rule text-flip-ink text-xs font-semibold hover:border-flip-ink transition-colors flex items-center justify-center gap-1.5">
+            <div class="fw-magazine-chapter-card fw-daily-wallpaper-card lg:sticky lg:top-44">
+              ${(() => {
+                const wallpaperFallbacks = [
+                  "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=700&q=82",
+                  "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=700&q=82",
+                  "https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=700&q=82",
+                  "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?auto=format&fit=crop&w=700&q=82",
+                  "https://images.unsplash.com/photo-1542051841857-5f90071e7989?auto=format&fit=crop&w=700&q=82",
+                  "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=700&q=82"
+                ];
+                const places = (day.stops || []).slice(0,6);
+                const wallpaper = places.length
+                  ? places.map((stop, i) => {
+                      const image = String(stop.image || "").startsWith("http") ? stop.image : wallpaperFallbacks[i % wallpaperFallbacks.length];
+                      return `<div class="fw-book-day-wallpaper-tile"><img src="${escapeHtml(image)}" alt="${escapeHtml(stop.name || "Sightseeing place")}" loading="eager" onerror="this.remove()"><span>${escapeHtml(stop.name || "Sightseeing place")}</span></div>`;
+                    }).join("")
+                  : `<div class="fw-book-day-wallpaper-empty" style="background-image:url('${escapeHtml(trip.coverImage || IMG_TOKYO_COVER)}')"></div>`;
+                const date = getDayDateLabel(trip, dayIdx);
+                return `
+                  <article class="fw-book-day-tile is-featured fw-daily-wallpaper-tile">
+                    <div class="fw-book-day-wallpaper count-${Math.min(Math.max(places.length,1),6)}">${wallpaper}</div>
+                    <div class="fw-book-tile-shade"></div>
+                    <div class="fw-book-tile-copy">
+                      <span class="fw-book-kicker">DAY ${String(dayIdx + 1).padStart(2,"0")} ${date ? " / " + escapeHtml(date) : ""}</span>
+                      <h2>${escapeHtml(day.title)}</h2>
+                      <p>${day.stops.length} places <span>·</span> ${transitSummary.totalMin} min in transit</p>
+                    </div>
+                  </article>
+                `;
+              })()}
+              <div class="fw-daily-wallpaper-actions">
+                <button id="openDayMapBtn" class="w-full py-2.5 rounded-md bg-flip-paper border border-flip-rule text-flip-ink text-xs font-semibold hover:border-flip-ink transition-colors flex items-center justify-center gap-1.5">
                   <i data-lucide="map" class="w-3.5 h-3.5"></i> View Day Route on Map
                 </button>
               </div>
