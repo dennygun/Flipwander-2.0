@@ -443,6 +443,51 @@
       .fw-view-edit article .flex.items-start.justify-between{gap:8px}
     }
   </style>
+
+<style id="mobile-checklist-budget-fix">
+@media(max-width:640px){
+  #mainWorkspace{width:100%;max-width:100%;padding-left:12px!important;padding-right:12px!important;overflow-x:hidden}
+  #viewContainer{width:100%;max-width:100%;min-width:0;overflow-x:clip}
+  #viewContainer.fw-view-checklist,#viewContainer.fw-view-budget{width:100%;max-width:100%;min-width:0;padding-left:0;padding-right:0}
+  #viewContainer.fw-view-checklist>.fw-view-intro,
+  #viewContainer.fw-view-budget>.fw-view-intro{width:100%;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:18px 0 20px}
+  #viewContainer.fw-view-checklist>.fw-view-intro h1,
+  #viewContainer.fw-view-budget>.fw-view-intro h1{font-size:34px;line-height:1.08;overflow-wrap:anywhere}
+  #viewContainer.fw-view-checklist>.fw-view-intro p,
+  #viewContainer.fw-view-budget>.fw-view-intro p{font-size:12px;max-width:100%}
+  #viewContainer.fw-view-checklist>.fw-view-intro .fw-view-meta,
+  #viewContainer.fw-view-budget>.fw-view-intro .fw-view-meta{font-size:9px;max-width:100%;overflow-wrap:anywhere}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro),
+  #viewContainer.fw-view-budget>.grid{width:100%!important;max-width:100%!important;min-width:0!important;margin-left:0!important;margin-right:0!important;box-sizing:border-box}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro){padding:16px!important}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:first-child{padding:18px!important;min-width:0}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:first-child h2{font-size:21px!important;line-height:1.2}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:first-child .w-36{width:100%;max-width:125px}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>form{width:100%;min-width:0;display:flex!important;flex-direction:column;gap:9px;padding:0!important;margin-bottom:18px}
+  #viewContainer.fw-view-checklist input,
+  #viewContainer.fw-view-checklist select,
+  #viewContainer.fw-view-checklist button{max-width:100%;min-width:0;box-sizing:border-box}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:last-child{width:100%;min-width:0;display:block!important;padding:5px 12px!important;box-sizing:border-box}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:last-child>div{min-width:0;gap:8px;align-items:flex-start;flex-wrap:wrap}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:last-child label{min-width:0;overflow-wrap:anywhere}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:last-child label span{min-width:0;overflow-wrap:anywhere}
+  #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:last-child .text-\[11px\]{white-space:normal;overflow-wrap:anywhere}
+  #viewContainer.fw-view-budget>.grid{display:flex!important;flex-direction:column;gap:16px!important}
+  #viewContainer.fw-view-budget>.grid>div{width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box}
+  #viewContainer.fw-view-budget>.grid>div:first-child>div{width:100%;min-width:0;padding:19px!important;min-height:0!important;overflow-wrap:anywhere}
+  #viewContainer.fw-view-budget>.grid>div:first-child>div .font-editorial{font-size:clamp(23px,7vw,32px)!important;overflow-wrap:anywhere}
+  #viewContainer.fw-view-budget form{width:100%;min-width:0;padding:17px!important;box-sizing:border-box}
+  #viewContainer.fw-view-budget form input,
+  #viewContainer.fw-view-budget form select,
+  #viewContainer.fw-view-budget form button{min-width:0;max-width:100%;box-sizing:border-box}
+  #viewContainer.fw-view-budget form .grid{grid-template-columns:minmax(0,1fr)!important}
+  #viewContainer.fw-view-budget>.grid>div:last-child{width:100%;min-width:0;padding:17px!important;box-sizing:border-box}
+  #viewContainer.fw-view-budget>.grid>div:last-child .divide-y>div{display:flex;align-items:flex-start;gap:9px;flex-wrap:wrap;min-width:0}
+  #viewContainer.fw-view-budget>.grid>div:last-child .divide-y>div>div:first-child{min-width:0;flex:1 1 150px;overflow-wrap:anywhere}
+  #viewContainer.fw-view-budget>.grid>div:last-child .divide-y>div>div:last-child{display:flex;align-items:center;gap:8px;max-width:100%;white-space:normal}
+  #viewContainer.fw-view-budget .text-sm.font-bold{overflow-wrap:anywhere}
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-flip-red selection:text-white">
 
