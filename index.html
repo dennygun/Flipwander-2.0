@@ -6219,9 +6219,11 @@ ${rawText.slice(0, 28000)}`;
 
     window.addEventListener("DOMContentLoaded", () => {
       setupPWA();
+      let savedStateLoadFailed = false;
       try {
         loadInitialState();
       } catch (err) {
+        savedStateLoadFailed = true;
         console.error("FlipWander saved-state recovery:", err);
         const view = document.getElementById("viewContainer");
         if (view) {
@@ -6240,13 +6242,14 @@ ${rawText.slice(0, 28000)}`;
             }
           });
         }
-        return;
+        // Continue wiring navigation and cloud recovery without rendering sample data.
       }
-      try {
-        renderHeaderAndHero();
-        renderActiveView();
-      } catch (err) {
-        console.error("FlipWander initial render failed:", err);
+      if (!savedStateLoadFailed) {
+        try {
+          renderHeaderAndHero();
+          renderActiveView();
+        } catch (err) {
+          console.error("FlipWander initial render failed:", err);
         const view = document.getElementById("viewContainer");
         if (view) {
           view.innerHTML = '<section class="p-8 text-center"><h2 class="text-xl font-bold">Your journeys could not be displayed</h2><p class="mt-2">Your saved trips have not been deleted.</p><p class="mt-2 text-sm opacity-70" id="fwHomeErrorDetail"></p><button id="fwRetryHome" type="button" class="mt-4 px-4 py-2 rounded bg-green-800 text-white">Retry My Journeys</button></section>';
@@ -6278,6 +6281,7 @@ ${rawText.slice(0, 28000)}`;
             }
           });
         }
+      }
       }
       try {
         initFirebaseIfConfigured();
