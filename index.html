@@ -729,7 +729,19 @@
  #bookSpreadContainer.fw-magazine-cover:has(.fw-book-cover-only) .fw-book-cover-photo{height:100%!important;min-height:0!important;flex:1 1 auto!important}
 }
 </style>
-  <style id="daily-edition-wallpaper-mosaic">\n    .fw-daily-wallpaper{position:relative;height:clamp(190px,32vw,330px);margin:0 0 22px;overflow:hidden;background:#26372c;border-radius:14px}\n    .fw-daily-wallpaper-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:3px}\n    .fw-daily-wallpaper-grid.count-1{grid-template-columns:1fr;grid-template-rows:1fr}\n    .fw-daily-wallpaper-grid.count-2{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr}\n    .fw-daily-wallpaper-grid.count-3{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr}\n    .fw-daily-wallpaper-tile{position:relative;min-width:0;min-height:0;background-size:cover;background-position:center}\n    .fw-daily-wallpaper-tile span{position:absolute;left:10px;right:8px;bottom:9px;color:#fff;font:600 10px/1.25 "DM Sans",sans-serif;text-shadow:0 1px 5px #000;overflow-wrap:anywhere}\n    .fw-daily-wallpaper-caption{position:absolute;left:0;right:0;bottom:0;padding:38px 22px 18px;color:white;background:linear-gradient(0deg,rgba(9,18,13,.9),transparent);pointer-events:none}\n    .fw-daily-wallpaper-caption>span{font:700 8px "DM Sans",sans-serif;letter-spacing:1.8px;color:#e3c6ad}\n    .fw-daily-wallpaper-caption h1{font:500 clamp(24px,3.2vw,38px)/1.05 "Playfair Display",serif;margin:6px 0 3px}\n    .fw-daily-wallpaper-caption p{font:10px "DM Sans",sans-serif;color:#eee9e0}\n    @media(max-width:767px){.fw-daily-wallpaper{height:230px;margin:0 0 16px;border-radius:10px}.fw-daily-wallpaper-grid{gap:2px}.fw-daily-wallpaper-tile span{font-size:8px;left:6px;bottom:6px}.fw-daily-wallpaper-caption{padding:32px 14px 13px}}\n  </style>\n</head>
+\n  <style id="book-day-tile-wallpaper">
+    .fw-book-day-wallpaper{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;gap:3px;overflow:hidden;background:#24372b}
+    .fw-book-day-wallpaper.count-1{grid-template-columns:1fr;grid-template-rows:1fr}
+    .fw-book-day-wallpaper.count-2{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:1fr}
+    .fw-book-day-wallpaper.count-3{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr}
+    .fw-book-day-wallpaper.count-4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+    .fw-book-day-wallpaper.count-5,.fw-book-day-wallpaper.count-6{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+    .fw-book-day-wallpaper-tile,.fw-book-day-wallpaper-empty{position:relative;min-width:0;min-height:0;background-size:cover;background-position:center}
+    .fw-book-day-wallpaper-tile:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.66))}
+    .fw-book-day-wallpaper-tile span{position:absolute;z-index:1;left:7px;right:5px;bottom:7px;color:#fff;font:600 9px/1.2 "DM Sans",sans-serif;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
+    .fw-book-day-tile>img{display:none}
+  </style>
+</head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-flip-red selection:text-white">
 
   <!-- Flipboard-style Clean Top Bar (Shown in Book Mode on Mobile) -->
@@ -2660,12 +2672,26 @@
       const tile = (dayIdx, featured = false) => {
         const d = trip.days[dayIdx];
         if (!d) return "";
-        const img = (d.stops.find(st => st.image) || {}).image || trip.coverImage || IMG_TOKYO_COVER;
+        const wallpaperFallbacks = [
+          "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=700&q=82",
+          "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=700&q=82",
+          "https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=700&q=82",
+          "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?auto=format&fit=crop&w=700&q=82",
+          "https://images.unsplash.com/photo-1542051841857-5f90071e7989?auto=format&fit=crop&w=700&q=82",
+          "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=700&q=82"
+        ];
+        const places = (d.stops || []).slice(0,6);
+        const wallpaper = places.length
+          ? places.map((stop, i) => {
+              const image = String(stop.image || "").startsWith("http") ? stop.image : wallpaperFallbacks[i % wallpaperFallbacks.length];
+              return `<div class="fw-book-day-wallpaper-tile" style="background-image:url('${escape(image)}')"><span>${escape(stop.name || "Sightseeing place")}</span></div>`;
+            }).join("")
+          : `<div class="fw-book-day-wallpaper-empty" style="background-image:url('${escape(trip.coverImage || IMG_TOKYO_COVER)}')"></div>`;
         const transit = getDayTransitTotal(d);
         const date = getDayDateLabel(trip, dayIdx);
         return `
           <article data-cover-day="${dayIdx}" class="cover-day-tile fw-book-day-tile ${featured ? "is-featured" : ""}">
-            <img src="${escape(img)}" alt="${escape(d.title)}" />
+            <div class="fw-book-day-wallpaper count-${Math.min(Math.max(places.length,1),6)}">${wallpaper}</div>
             <div class="fw-book-tile-shade"></div>
             <div class="fw-book-tile-copy">
               <span class="fw-book-kicker">DAY ${String(dayIdx + 1).padStart(2,"0")} ${date ? " / " + escape(date) : ""}</span>
@@ -3029,24 +3055,6 @@
       const day = trip.days[dayIdx];
       const transitSummary = getDayTransitTotal(day);
 
-      const dayWallpaperFallbacks = [
-        "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1000&q=85",
-        "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=1000&q=85",
-        "https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=1000&q=85",
-        "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?auto=format&fit=crop&w=1000&q=85",
-        "https://images.unsplash.com/photo-1542051841857-5f90071e7989?auto=format&fit=crop&w=1000&q=85",
-        "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=1000&q=85"
-      ];
-      const dayWallpaperTiles = (day.stops || []).map((stop, i) => {
-        const image = stop.image || dayWallpaperFallbacks[i % dayWallpaperFallbacks.length] || trip.coverImage || IMG_TOKYO_COVER;
-        return `<div class="fw-daily-wallpaper-tile fw-daily-wallpaper-tile-${Math.min((day.stops || []).length, 6)}" style="background-image:linear-gradient(180deg,transparent 48%,rgba(12,20,16,.58)),url('${escapeHtml(image)}')"><span>${escapeHtml(stop.name || "Place " + (i + 1))}</span></div>`;
-      }).join("");
-      const dailyWallpaperHtml = day.stops.length
-        ? `<section class="fw-daily-wallpaper" aria-label="Day ${dayIdx + 1} sightseeing places">
-             <div class="fw-daily-wallpaper-grid count-${Math.min(day.stops.length, 6)}">${dayWallpaperTiles}</div>
-             <div class="fw-daily-wallpaper-caption"><span>DAY ${String(dayIdx + 1).padStart(2,"0")} · THE DAILY EDITION</span><h1>${escapeHtml(day.title)}</h1><p>${day.stops.length} places · ${escapeHtml(getDayDateLabel(trip, dayIdx, true) || "")}</p></div>
-           </section>`
-        : "";
       const dayPills = trip.days.map((d, i) => `
         <button data-day-idx="${i}" class="day-pill px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all ${
           i === dayIdx
@@ -3131,8 +3139,6 @@
         </div>
 
         <p class="sm:hidden text-[11px] text-center text-flip-muted mb-3">Swipe up at bottom to flip next · Swipe down at top to flip back</p>
-
-        ${dailyWallpaperHtml}
 
         <!-- Pure Read-Only Book Spread (Swipeable) -->
         <div id="bookSpreadContainer" class="fw-magazine-day grid grid-cols-1 lg:grid-cols-12 gap-6 ${animClass}">
