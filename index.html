@@ -1011,7 +1011,7 @@
       (trip.days || []).forEach((day, dayIndex) => (day.stops || []).forEach((stop, stopIndex) => {
         if (!stop) return;
         // Verified official exterior photo for Super Hotel Beppu Ekimae.
-        if (!stop.wallpaperImage && /super\\s*hotel.*beppu|superhotel.*beppu|スーパーホテル別府/i.test(String(stop.name || ""))) {
+        if (!stop.wallpaperImage && /super\s*hotel.*beppu|superhotel.*beppu|スーパーホテル別府/i.test(String(stop.name || ""))) {
           stop.wallpaperImage = "https://www.superhotel.co.jp/img/common_gallery/348/43_DSC03554-E4.jpg";
           stop.wallpaperLookupLastAttemptAt = now;
         }
@@ -1071,10 +1071,10 @@
         while (cursor < pending.length) {
           const item = pending[cursor++];
           try {
-            const tokens = item.placeName.toLowerCase().split(/[^a-z0-9]+/)
-              .filter(token => token.length > 2 && !["the", "and", "for", "near"].includes(token));
+            const tokens = (item.placeName.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [])
+              .filter(token => !["the", "and", "for", "near"].includes(token));
             if (!tokens.length) continue;
-            const cleanName = item.placeName.replace(/["']/g, " ").replace(/\\s+/g, " ").trim();
+            const cleanName = item.placeName.replace(/["']/g, " ").replace(/\s+/g, " ").trim();
             // Search Openverse first for openly licensed photos, then use Wikimedia Commons.
             let match = await findOpenverseImage(cleanName + " " + item.tripTitle, tokens);
             if (!match) match = await findOpenverseImage(cleanName, tokens);
@@ -1098,7 +1098,7 @@
           } catch (error) {
             console.warn("Place wallpaper lookup failed:", item.placeName, error);
             try {
-              const tokens = item.placeName.toLowerCase().split(/[^a-z0-9]+/).filter(token => token.length > 2);
+              const tokens = item.placeName.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
               const imageUrl = await findImage(item.placeName + " " + item.tripTitle, tokens);
               if (imageUrl) {
                 item.stop.wallpaperImage = imageUrl;
@@ -1117,9 +1117,7 @@
       await Promise.all([worker(), worker(), worker()]);
       // Persist retry timestamps even when Commons has no matching image.
       saveState();
-      if (changed && (state.activeView === "home" || state.activeView === "flip")) {
-        renderActiveView();
-      }
+      if (changed) renderActiveView();
     }
 
     const PRESET_IMAGES = {
