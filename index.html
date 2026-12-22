@@ -1002,51 +1002,74 @@
       }
     }
 
+    const wallpaperLookupsInFlight = new WeakSet();
+
     async function ensureTripStopWallpapers(trip) {
       if (!trip || !trip.id) return;
+      const now = Date.now();
       const pending = [];
       (trip.days || []).forEach((day, dayIndex) => (day.stops || []).forEach((stop, stopIndex) => {
-        if (!stop || stop.wallpaperLookupAttempted || stop.wallpaperImage) return;
+        if (!stop || stop.wallpaperImage || wallpaperLookupsInFlight.has(stop)) return;
+        // Retry older failed lookups, but avoid starting the same lookup on every render.
+        const lastAttempt = Number(stop.wallpaperLookupLastAttemptAt || 0);
+        if (lastAttempt && now - lastAttempt < 10 * 60 * 1000) return;
         const placeName = String(stop.name || "").trim();
         if (!placeName) return;
+        wallpaperLookupsInFlight.add(stop);
         stop.wallpaperLookupAttempted = true;
-        pending.push({ stop, placeName, tripTitle: getTripDestinationQuery(trip.title), dayIndex, stopIndex });
+        stop.wallpaperLookupLastAttemptAt = now;
+        pending.push({ stop, placeName, tripTitle: getTripDestinationQuery(trip.title) });
       }));
       if (!pending.length) return;
       let changed = false;
       let cursor = 0;
+
+      const findImage = async (searchText, placeTokens) => {
+        const api = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
+          encodeURIComponent("filetype:bitmap " + searchText) +
+          "&gsrnamespace=6&gsrlimit=15&prop=imageinfo&iiprop=url&iiurlwidth=1200&format=json&origin=*";
+        const response = await fetch(api);
+        if (!response.ok) throw new Error("Place image search unavailable");
+        const data = await response.json();
+        const pages = Object.values((data.query && data.query.pages) || {});
+        const ranked = pages.map(page => {
+          const title = String(page.title || "").toLowerCase();
+          const score = placeTokens.reduce((total, token) => total + (title.includes(token) ? 1 : 0), 0);
+          const info = page.imageinfo && page.imageinfo[0];
+          return { page, score, url: info && (info.thumburl || info.url) };
+        }).filter(item => item.url && item.score > 0)
+          .sort((a, b) => b.score - a.score);
+        return ranked.length ? ranked[0].url : "";
+      };
+
       const worker = async () => {
         while (cursor < pending.length) {
           const item = pending[cursor++];
           try {
-            const query = '"' + item.placeName.replace(/"/g, "") + '" ' + item.tripTitle;
-            const api = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
-              encodeURIComponent("filetype:bitmap " + query) +
-              "&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=1200&format=json&origin=*";
-            const response = await fetch(api);
-            if (!response.ok) throw new Error("Place image search unavailable");
-            const data = await response.json();
-            const pages = Object.values((data.query && data.query.pages) || {});
-            const placeTokens = item.placeName.toLowerCase().split(/[^a-z0-9]+/).filter(token => token.length > 2);
-            const ranked = pages.map(page => {
-              const title = String(page.title || "").toLowerCase();
-              const score = placeTokens.reduce((total, token) => total + (title.includes(token) ? 1 : 0), 0);
-              return { page, score };
-            }).sort((a,b) => b.score - a.score);
-            const match = ranked.find(result => result.score > 0 && result.page.imageinfo && result.page.imageinfo[0] && result.page.imageinfo[0].thumburl);
-            if (match) {
-              item.stop.wallpaperImage = match.page.imageinfo[0].thumburl;
+            const tokens = item.placeName.toLowerCase().split(/[^a-z0-9]+/)
+              .filter(token => token.length > 2 && !["the", "and", "for", "near"].includes(token));
+            if (!tokens.length) continue;
+            const cleanName = item.placeName.replace(/["']/g, " ").replace(/\\s+/g, " ").trim();
+            // First search in destination context, then retry the place name alone.
+            let imageUrl = await findImage(cleanName + " " + item.tripTitle, tokens);
+            if (!imageUrl) imageUrl = await findImage(cleanName, tokens);
+            if (imageUrl) {
+              item.stop.wallpaperImage = imageUrl;
               changed = true;
             }
           } catch (error) {
             console.warn("Place wallpaper lookup failed:", item.placeName, error);
+          } finally {
+            wallpaperLookupsInFlight.delete(item.stop);
           }
         }
       };
+
       await Promise.all([worker(), worker(), worker()]);
-      if (changed) {
-        saveState();
-        if (state.activeView === "home" || state.activeView === "flip") renderActiveView();
+      // Persist retry timestamps even when Commons has no matching image.
+      saveState();
+      if (changed && (state.activeView === "home" || state.activeView === "flip")) {
+        renderActiveView();
       }
     }
 
