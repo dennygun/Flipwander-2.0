@@ -718,6 +718,17 @@
 .fw-book-cover-wallpaper~.fw-book-cover-wash{background:linear-gradient(180deg,rgba(10,20,14,.12),transparent 25%,transparent 45%,rgba(10,20,14,.78))}
 @media(max-width:767px){.fw-book-cover-wallpaper{grid-template-columns:1.1fr .9fr;grid-template-rows:1fr 1fr;gap:3px;padding:3px}.fw-book-cover-wallpaper-tile-1{grid-row:span 2}.fw-book-cover-wallpaper-tile-3{grid-column:2;grid-row:1}.fw-book-cover-wallpaper-tile-4{grid-column:2;grid-row:2}.fw-book-cover-wallpaper-tile-5,.fw-book-cover-wallpaper-tile-6{display:none}.fw-book-cover-wallpaper-tile span{font-size:9px;left:8px;bottom:9px}}
 </style>
+<style id="fw-for-you-cover-visibility-fix">
+/* Give the standalone cover a real height before any page-turn overlay is created. */
+#bookSpreadContainer.fw-magazine-cover:has(.fw-book-cover-only){height:calc(100dvh - 105px)!important;min-height:560px!important;display:flex!important;overflow:hidden!important}
+#bookSpreadContainer.fw-magazine-cover:has(.fw-book-cover-only)>.fw-book-cover-layout{height:100%!important;min-height:0!important;flex:1 1 auto!important}
+#bookSpreadContainer.fw-magazine-cover:has(.fw-book-cover-only) .fw-book-cover-photo{height:100%!important;min-height:0!important;flex:1 1 auto!important}
+@media(max-width:767px){
+ #bookSpreadContainer.fw-magazine-cover:has(.fw-book-cover-only){height:calc(100dvh - 115px)!important;min-height:560px!important;max-height:none!important;overflow:hidden!important}
+ #bookSpreadContainer.fw-magazine-cover:has(.fw-book-cover-only)>.fw-book-cover-layout{height:100%!important;min-height:0!important}
+ #bookSpreadContainer.fw-magazine-cover:has(.fw-book-cover-only) .fw-book-cover-photo{height:100%!important;min-height:0!important;flex:1 1 auto!important}
+}
+</style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-flip-red selection:text-white">
 
