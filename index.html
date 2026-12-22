@@ -176,6 +176,79 @@
     }
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+  
+    /* Editorial composition pass, structural layout rather than palette overrides */
+    #viewContainer.fw-view-edit{max-width:1240px;margin:0 auto}
+    #viewContainer.fw-view-edit>.fw-view-intro{padding:30px 0 34px;margin-bottom:26px;min-height:180px;align-items:center;border-bottom:1px solid #d9ddd3}
+    #viewContainer.fw-view-edit>.fw-view-intro h1{font-size:clamp(42px,5vw,60px);max-width:650px}
+    #viewContainer.fw-view-edit>.fw-view-intro>div:first-child:after{content:"A DAY-BY-DAY EDITORIAL";display:block;margin-top:18px;font-size:9px;letter-spacing:2px;color:#9b765f}
+    #viewContainer.fw-view-edit>div:not(.fw-view-intro)>div:first-child{align-items:stretch}
+    #viewContainer.fw-view-edit .grid.grid-cols-1.lg\:grid-cols-12{gap:34px}
+    #viewContainer.fw-view-edit .lg\:col-span-4>div{padding:28px!important;border:0!important;border-top:3px solid #294b3b!important;border-radius:0!important;background:#e9ede6!important;box-shadow:none!important}
+    #viewContainer.fw-view-edit .lg\:col-span-4 h2{font-size:32px!important;line-height:1.1}
+    #viewContainer.fw-view-edit .lg\:col-span-8{display:flex;flex-direction:column;gap:16px}
+    #viewContainer.fw-view-edit .lg\:col-span-8 article{display:grid;grid-template-columns:minmax(180px,38%) 1fr;border:1px solid #e1e1d8!important;border-radius:0!important;box-shadow:0 10px 28px #2029230a!important;overflow:hidden}
+    #viewContainer.fw-view-edit .lg\:col-span-8 article>div:first-child{height:100%;min-height:230px}
+    #viewContainer.fw-view-edit .lg\:col-span-8 article>div:first-child img{height:100%;min-height:230px;object-fit:cover}
+    #viewContainer.fw-view-edit .lg\:col-span-8 article>div:last-child{padding:24px!important;display:flex;flex-direction:column;justify-content:center}
+    #viewContainer.fw-view-edit .lg\:col-span-8 article h3{font-size:27px!important}
+    #viewContainer.fw-view-edit .lg\:col-span-8 article p{max-width:500px;line-height:1.8}
+    #viewContainer.fw-view-edit .lg\:col-span-8 .border-l-2.border-dashed{margin:0 0 0 38%!important;padding:8px 0 8px 20px!important}
+    #viewContainer.fw-view-grid{max-width:1240px}
+    #viewContainer.fw-view-grid>.fw-view-intro{min-height:190px;align-items:center}
+    #viewContainer.fw-view-grid>.grid.grid-cols-1{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:25px 20px}
+    #viewContainer.fw-view-grid .grid-story-card{grid-column:span 4;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible}
+    #viewContainer.fw-view-grid .grid-story-card:nth-child(5n+1){grid-column:span 8}
+    #viewContainer.fw-view-grid .grid-story-card>div:first-child>div:first-child{height:270px!important;overflow:hidden}
+    #viewContainer.fw-view-grid .grid-story-card:nth-child(5n+1)>div:first-child>div:first-child{height:380px!important}
+    #viewContainer.fw-view-grid .grid-story-card img{transition:transform .6s}
+    #viewContainer.fw-view-grid .grid-story-card:hover img{transform:scale(1.045)}
+    #viewContainer.fw-view-grid .grid-story-card>div:first-child>div:last-child{padding:17px 2px!important}
+    #viewContainer.fw-view-grid .grid-story-card h3{font-size:23px!important}
+    #viewContainer.fw-view-grid .grid-story-card>div:last-child{background:transparent!important;border-top:1px solid #deded4!important;padding:12px 2px!important}
+    #viewContainer.fw-view-map{max-width:1240px}
+    #viewContainer.fw-view-map>.fw-view-intro{min-height:180px;align-items:center}
+    #viewContainer.fw-view-map #leafletMapEl{height:610px!important}
+    #viewContainer.fw-view-map .grid{grid-template-columns:minmax(0,1.7fr) minmax(290px,.8fr);gap:20px}
+    #viewContainer.fw-view-map .grid>div:first-child{padding:8px!important;border-radius:2px!important}
+    #viewContainer.fw-view-map .grid>div:last-child{border-radius:2px!important;background:#e9ede6!important;border:0!important;padding:23px!important}
+    #viewContainer.fw-view-map .grid>div:last-child .space-y-2\.5>div:nth-child(odd){padding:14px!important;border-radius:0!important}
+    #viewContainer.fw-view-checklist{max-width:1180px}
+    #viewContainer.fw-view-checklist>.fw-view-intro{min-height:175px;align-items:center}
+    #viewContainer.fw-view-checklist>div:not(.fw-view-intro){max-width:none!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+    #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:first-child{padding:24px 28px!important;background:#294b3b!important;color:white;border:0!important;border-radius:0!important}
+    #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:first-child h2{font-size:28px!important;color:white!important}
+    #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>form{padding:18px!important;background:#e9ede6!important;border:1px solid #dce3d9!important;display:grid;grid-template-columns:1fr 170px auto;gap:10px}
+    #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>form input{min-width:0;padding:13px!important}
+    #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:last-child{display:grid;grid-template-columns:1fr 1fr;gap:0 35px;padding:8px 28px;background:#fffefa;border:1px solid #e4e0d7}
+    #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:last-child>div{padding:13px 0;border-bottom:1px solid #e9e7df}
+    #viewContainer.fw-view-budget{max-width:1240px}
+    #viewContainer.fw-view-budget>.fw-view-intro{min-height:185px;align-items:center}
+    #viewContainer.fw-view-budget>.grid{max-width:none!important;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:25px}
+    #viewContainer.fw-view-budget>.grid>div:first-child{display:flex;flex-direction:column;gap:18px}
+    #viewContainer.fw-view-budget>.grid>div:first-child>div{background:#294b3b!important;color:white!important;border:0!important;border-radius:0!important;padding:28px!important;min-height:190px;display:flex;flex-direction:column;justify-content:center}
+    #viewContainer.fw-view-budget>.grid>div:first-child>div .text-flip-red{color:#d6c29c!important;letter-spacing:2px}
+    #viewContainer.fw-view-budget>.grid>div:first-child>div .font-editorial{font-size:36px!important;color:white!important}
+    #viewContainer.fw-view-budget form{border:1px solid #dce3d9!important;border-radius:0!important;box-shadow:none!important;padding:23px!important}
+    #viewContainer.fw-view-budget form h3{font-size:25px!important}
+    #viewContainer.fw-view-budget>.grid>div:last-child{border:0!important;border-radius:0!important;box-shadow:none!important;background:#fffefa!important;padding:27px!important}
+    #viewContainer.fw-view-budget>.grid>div:last-child h3{font-size:29px!important;padding-bottom:17px;border-bottom:1px solid #e4e0d7}
+    #viewContainer.fw-view-budget>.grid>div:last-child .divide-y>div{padding:17px 3px!important}
+    @media(max-width:760px){
+      #viewContainer.fw-view-edit .lg\:col-span-8 article{grid-template-columns:1fr}
+      #viewContainer.fw-view-edit .lg\:col-span-8 article>div:first-child,#viewContainer.fw-view-edit .lg\:col-span-8 article>div:first-child img{height:190px!important;min-height:190px}
+      #viewContainer.fw-view-edit .lg\:col-span-8 .border-l-2.border-dashed{margin-left:0!important;padding-left:12px!important}
+      #viewContainer.fw-view-grid>.grid.grid-cols-1{display:grid;grid-template-columns:1fr;gap:24px}
+      #viewContainer.fw-view-grid .grid-story-card,#viewContainer.fw-view-grid .grid-story-card:nth-child(5n+1){grid-column:auto}
+      #viewContainer.fw-view-grid .grid-story-card>div:first-child>div:first-child,#viewContainer.fw-view-grid .grid-story-card:nth-child(5n+1)>div:first-child>div:first-child{height:240px!important}
+      #viewContainer.fw-view-map .grid{grid-template-columns:1fr}
+      #viewContainer.fw-view-map #leafletMapEl{height:390px!important}
+      #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>form{grid-template-columns:1fr}
+      #viewContainer.fw-view-checklist>div:not(.fw-view-intro)>div:last-child{grid-template-columns:1fr;padding:8px 17px}
+      #viewContainer.fw-view-budget>.grid{grid-template-columns:1fr}
+      #viewContainer.fw-view-budget>.grid>div:first-child>div{min-height:150px}
+    }
+
   </style>
   <style id="flipwander-20-design-system">
     :root{--fw-paper:#F5F2EB;--fw-ink:#202923;--fw-green:#294B3B;--fw-sage:#DFE6DC;--fw-rust:#B96C4C;--fw-line:#E4E0D7;--fw-white:#FFFEFA}
