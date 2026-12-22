@@ -1049,7 +1049,7 @@
         if (stop.wallpaperImage || wallpaperLookupsInFlight.has(stop)) return;
         // Retry older failed lookups, but avoid starting the same lookup on every render.
         const lastAttempt = Number(stop.wallpaperLookupLastAttemptAt || 0);
-        const providerVersion = "openverse-wikimedia-v2";
+        const providerVersion = "openverse-wikimedia-v3";
         // Force one lookup with the new provider even if an older Wikimedia attempt is cooling down.
         if (stop.wallpaperLookupProviderVersion === providerVersion && lastAttempt && now - lastAttempt < 10 * 60 * 1000) return;
         const placeName = String(stop.name || "").trim();
@@ -1105,6 +1105,7 @@
           try {
             const tokens = (item.placeName.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [])
               .filter(token => !["the", "and", "for", "near"].includes(token));
+            tokens.failedUrls = item.stop.wallpaperFailedImages || [];
             if (!tokens.length) continue;
             const cleanName = item.placeName.replace(/["']/g, " ").replace(/\s+/g, " ").trim();
             // Search Openverse first for openly licensed photos, then use Wikimedia Commons.
