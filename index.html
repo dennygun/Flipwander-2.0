@@ -2444,178 +2444,89 @@
       const maxPage = Math.max(0, pages.length - 1);
       const pIdx = Math.max(0, Math.min(pageIdx, maxPage));
       const pageSpec = pages[pIdx];
+      const totalStops = trip.days.reduce((n, d) => n + d.stops.length, 0);
+      const dateRange = trip.dates || "";
+      const escape = escapeHtml;
 
-      const buildCardTile = (globalDayIdx, variant = "compact") => {
-        const d = trip.days[globalDayIdx];
-        const firstImg = (d.stops.find(st => st.image) || {}).image || trip.coverImage || IMG_TOKYO_COVER;
+      const tile = (dayIdx, featured = false) => {
+        const d = trip.days[dayIdx];
+        if (!d) return "";
+        const img = (d.stops.find(st => st.image) || {}).image || trip.coverImage || IMG_TOKYO_COVER;
         const transit = getDayTransitTotal(d);
-        const dateStr = getDayDateLabel(trip, globalDayIdx);
-        const dayBadge = dateStr ? `Day ${globalDayIdx + 1} · ${dateStr}` : `Day ${globalDayIdx + 1}`;
-        if (variant === "overlay") {
-          return `
-            <article data-cover-day="${globalDayIdx}" class="cover-day-tile cursor-pointer relative bg-neutral-900 overflow-hidden h-full min-h-0">
-              <img src="${escapeHtml(firstImg)}" alt="${escapeHtml(d.title)}" class="w-full h-full object-cover" />
-              <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20"></div>
-              <span class="absolute top-3 left-3 bg-flip-red text-white text-[11px] font-extrabold px-2.5 py-1 uppercase tracking-wider shadow">${dayBadge}</span>
-              <div class="absolute bottom-3 left-3 right-3 text-white">
-                <div class="text-[10px] uppercase tracking-widest font-bold text-red-300 mb-0.5">${d.stops.length} places · ${transit.totalMin}m</div>
-                <h3 class="font-editorial text-lg sm:text-xl font-extrabold leading-snug line-clamp-2">“${escapeHtml(d.title)}”</h3>
-              </div>
-            </article>
-          `;
-        }
+        const date = getDayDateLabel(trip, dayIdx);
         return `
-          <article data-cover-day="${globalDayIdx}" class="cover-day-tile cursor-pointer bg-white overflow-hidden card-hover flex flex-col h-full min-h-0">
-            <div class="flex-1 min-h-0 bg-neutral-200 overflow-hidden relative">
-              <img src="${escapeHtml(firstImg)}" alt="${escapeHtml(d.title)}" class="w-full h-full object-cover" />
-              <span class="absolute top-2 left-2 bg-black/75 text-white text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider">${dayBadge}</span>
+          <article data-cover-day="${dayIdx}" class="fw-book-day-tile ${featured ? "is-featured" : ""}">
+            <img src="${escape(img)}" alt="${escape(d.title)}" />
+            <div class="fw-book-tile-shade"></div>
+            <div class="fw-book-tile-copy">
+              <span class="fw-book-kicker">DAY ${String(dayIdx + 1).padStart(2,"0")} ${date ? " / " + escape(date) : ""}</span>
+              <h2>${escape(d.title)}</h2>
+              <p>${d.stops.length} places <span>·</span> ${transit.totalMin} min in transit</p>
             </div>
-            <div class="p-2.5 sm:p-3 shrink-0 flex flex-col justify-between bg-white">
-              <h3 class="font-editorial text-sm sm:text-base font-bold text-flip-dark leading-snug line-clamp-2">“${escapeHtml(d.title)}”</h3>
-              <div class="mt-1 text-[11px] text-flip-muted flex items-center justify-between">
-                <span>${d.stops.length} places · ${transit.totalMin}m</span>
-                <span class="font-bold text-flip-ink">⋮</span>
-              </div>
-            </div>
+            <span class="fw-book-tile-open">OPEN CHAPTER ↗</span>
           </article>
         `;
       };
 
-      const buildLeadHero = (globalDayIdx, fullHeight = false) => {
-        const d = trip.days[globalDayIdx];
-        const leadImg = (d.stops.find(st => st.image) || {}).image || trip.coverImage || IMG_TOKYO_COVER;
-        const transit = getDayTransitTotal(d);
-        const dateStr = getDayDateLabel(trip, globalDayIdx);
-        const dayBadge = dateStr ? `Day ${globalDayIdx + 1} · ${dateStr}` : `Day ${globalDayIdx + 1}`;
-        return `
-          <article data-cover-day="${globalDayIdx}" class="cover-day-tile cursor-pointer ${fullHeight ? "h-full" : "flex-1"} min-h-0 relative bg-neutral-900 overflow-hidden">
-            <img src="${escapeHtml(leadImg)}" alt="${escapeHtml(d.title)}" class="w-full h-full object-cover" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-black/20"></div>
-            <div class="absolute top-3 left-3 flex items-center gap-2">
-              <span class="bg-flip-red text-white text-[11px] font-extrabold px-2.5 py-1 uppercase tracking-wider shadow">${dayBadge}</span>
-            </div>
-            <div class="absolute top-3 right-3 flex items-center gap-1.5">
-              <button id="coverPrevPageBtn" class="px-2.5 py-1 rounded-md bg-black/50 backdrop-blur text-white text-[11px] font-semibold hover:bg-black/75">↓ Prev</button>
-              <span class="px-2.5 py-1 rounded-md bg-black/45 backdrop-blur text-white text-[11px] font-bold tracking-wide">Page ${pIdx + 1}/${maxPage + 1}</span>
-            </div>
-            <div class="absolute bottom-4 left-4 right-4 sm:left-6 sm:right-6 text-white">
-              <div class="text-[11px] uppercase tracking-widest font-bold text-red-300 mb-1">${d.stops.length} places · ${transit.totalMin} min transit</div>
-              <h2 class="font-editorial text-2xl sm:text-3xl font-extrabold leading-tight mb-1.5">“${escapeHtml(d.title)}”</h2>
-              <div class="flex items-center justify-between gap-2 text-xs text-white/85">
-                <span class="truncate">${escapeHtml(d.editorialNote || "Tap card to open Daily Edition")}</span>
-                ${pIdx < maxPage
-                  ? `<button id="coverNextPageBtn" class="shrink-0 px-3 py-1.5 rounded-full bg-flip-red text-white font-semibold text-xs hover:bg-red-700 shadow">Flip Up ↑</button>`
-                  : `<span class="shrink-0 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur text-white font-semibold text-[11px]">Last Page</span>`
-                }
-              </div>
-            </div>
-          </article>
-        `;
-      };
-
-      const pageControlsBadge = `
-        <div class="absolute top-3 right-3 z-10 flex items-center gap-1.5">
-          <button id="coverPrevPageBtn" class="px-2.5 py-1 rounded-md bg-black/55 backdrop-blur text-white text-[11px] font-semibold hover:bg-black/80">↓ Prev</button>
-          <span class="px-2.5 py-1 rounded-md bg-black/50 backdrop-blur text-white text-[11px] font-bold tracking-wide">Page ${pIdx + 1}/${maxPage + 1}</span>
-          ${pIdx < maxPage ? `<button id="coverNextPageBtn" class="px-2.5 py-1 rounded-md bg-flip-red text-white text-[11px] font-semibold hover:bg-red-700 shadow">↑</button>` : ""}
+      const controls = `
+        <div class="fw-book-page-control">
+          <span>THE JOURNEY EDITION <i>·</i> ${String(pIdx + 1).padStart(2,"0")} / ${String(maxPage + 1).padStart(2,"0")}</span>
+          <div>
+            <button id="coverPrevPageBtn" ${pIdx === 0 ? "disabled" : ""} aria-label="Previous page">←</button>
+            <button id="coverNextPageBtn" ${pIdx === maxPage ? "disabled" : ""} aria-label="Next page">→</button>
+          </div>
         </div>
       `;
 
-      // Layout 0: Cover Hero + Day 1 & Day 2
       if (pageSpec.layout === "cover") {
-        const firstTwo = pageSpec.dayIndices;
-        const dayCards = firstTwo.map(idx => buildCardTile(idx, "compact")).join("");
-        const topHeroHtml = `
-          <div class="flex-1 min-h-0 relative bg-neutral-900 overflow-hidden">
-            <img src="${escapeHtml(trip.coverImage || IMG_TOKYO_COVER)}" alt="${escapeHtml(trip.title)}" class="w-full h-full object-cover" />
-            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/20"></div>
-            <div class="absolute top-4 left-4 w-11 h-11 bg-flip-red text-white flex items-center justify-center font-editorial font-extrabold text-2xl shadow-lg">F</div>
-            <div class="absolute top-4 right-4 flex items-center gap-2">
-              <span class="px-2.5 py-1 rounded-md bg-black/45 backdrop-blur text-white text-[11px] font-bold tracking-wide">Page 1/${maxPage + 1}</span>
-              <button id="coverQuickSyncBtn" title="Sync &amp; Settings" class="w-9 h-9 rounded-md bg-black/45 backdrop-blur text-white flex items-center justify-center hover:bg-black/70">
-                <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
-              </button>
-            </div>
-            <div class="absolute bottom-4 left-4 right-4 sm:left-6 sm:right-6 text-white">
-              <div class="text-[11px] uppercase tracking-widest font-bold text-red-300 mb-1">${escapeHtml(trip.dates)}</div>
-              <h1 class="font-editorial text-2xl sm:text-4xl font-extrabold leading-tight mb-1.5">“${escapeHtml(trip.title)}”</h1>
-              <div class="flex items-center justify-between gap-2 text-xs text-white/85">
-                <span class="truncate">${escapeHtml(trip.subtitle)}</span>
-                ${maxPage > 0 ? `<button id="coverNextPageBtn" class="shrink-0 px-3 py-1.5 rounded-full bg-flip-red text-white font-semibold text-xs hover:bg-red-700 shadow">Flip Up ↑</button>` : ""}
+        const first = pageSpec.dayIndices[0];
+        const rest = pageSpec.dayIndices.slice(1);
+        const lead = trip.days[first];
+        return `
+          <div class="fw-book-cover-layout">
+            <div class="fw-book-cover-photo">
+              <img src="${escape(trip.coverImage || IMG_TOKYO_COVER)}" alt="${escape(trip.title)}" />
+              <div class="fw-book-cover-wash"></div>
+              <div class="fw-book-masthead"><span>F</span><b>FLIPWANDER</b><i>THE TRAVEL JOURNAL</i></div>
+              <div class="fw-book-cover-title">
+                <div class="fw-book-kicker">${escape(dateRange)} <span> / </span> THE JOURNEY COLLECTION</div>
+                <h1>${escape(trip.title)}</h1>
+                <p>${escape(trip.subtitle || "A collection of places, moments and stories.")}</p>
+                <div class="fw-book-cover-stats"><span><b>${trip.days.length}</b> DAYS</span><span><b>${totalStops}</b> PLACES</span><span><b>${trip.days.reduce((n,d)=>n+getDayTransitTotal(d).totalMin,0)}</b> TRANSIT MIN</span></div>
               </div>
+              <div class="fw-book-cover-issue">VOL. 01 <span>•</span> CURATED FOR YOUR JOURNEY</div>
+              <button id="coverQuickSyncBtn" class="fw-book-settings" title="Sync and settings">⚙</button>
             </div>
-          </div>
-        `;
-        const bottomGridHtml = firstTwo.length > 0 ? `
-          <div class="h-[44%] min-h-[185px] shrink-0 grid ${firstTwo.length === 1 ? "grid-cols-1" : "grid-cols-2 divide-x divide-flip-rule"} border-t border-flip-rule bg-white">
-            ${dayCards}
-          </div>
-        ` : "";
-        return topHeroHtml + bottomGridHtml;
-      }
-
-      // Layout 1: 1 Big Top + 2 Bottom
-      if (pageSpec.layout === "hero_two") {
-        const [d0, ...rest] = pageSpec.dayIndices;
-        return `
-          ${buildLeadHero(d0, false)}
-          <div class="h-[44%] min-h-[185px] shrink-0 grid grid-cols-2 divide-x divide-flip-rule border-t border-flip-rule bg-white">
-            ${rest.map(idx => buildCardTile(idx, "compact")).join("")}
-          </div>
-        `;
-      }
-
-      // Layout 2: 4 Equal Size (2 Top, 2 Bottom)
-      if (pageSpec.layout === "quad") {
-        return `
-          <div class="relative flex-1 min-h-0 grid grid-cols-2 grid-rows-2 bg-flip-rule gap-px">
-            ${pageControlsBadge}
-            ${pageSpec.dayIndices.map(idx => buildCardTile(idx, "compact")).join("")}
-          </div>
-        `;
-      }
-
-      // Layout 3: 1 Big Portrait Fullscreen
-      if (pageSpec.layout === "single_portrait") {
-        return buildLeadHero(pageSpec.dayIndices[0], true);
-      }
-
-      // Layout 4: 2 Horizontal Same Size (1 Top, 1 Bottom)
-      if (pageSpec.layout === "two_rows") {
-        return `
-          <div class="relative flex-1 min-h-0 grid grid-cols-1 grid-rows-2 divide-y divide-flip-rule bg-white">
-            ${pageControlsBadge}
-            ${pageSpec.dayIndices.map(idx => buildCardTile(idx, "overlay")).join("")}
-          </div>
-        `;
-      }
-
-      // Layout 5: 2 Column Portrait Left and Right
-      if (pageSpec.layout === "two_cols") {
-        return `
-          <div class="relative flex-1 min-h-0 grid grid-cols-2 divide-x divide-flip-rule bg-white">
-            ${pageControlsBadge}
-            ${pageSpec.dayIndices.map(idx => buildCardTile(idx, "overlay")).join("")}
-          </div>
-        `;
-      }
-
-      // Layout 6: 1 Portrait Left + 2 Small Stacked on Right
-      if (pageSpec.layout === "portrait_two_right") {
-        const [leftIdx, rightTopIdx, rightBotIdx] = pageSpec.dayIndices;
-        return `
-          <div class="relative flex-1 min-h-0 grid grid-cols-2 divide-x divide-flip-rule bg-white">
-            ${pageControlsBadge}
-            <div class="h-full min-h-0">${buildCardTile(leftIdx, "overlay")}</div>
-            <div class="h-full min-h-0 grid grid-rows-2 divide-y divide-flip-rule">
-              ${buildCardTile(rightTopIdx, "compact")}
-              ${buildCardTile(rightBotIdx, "compact")}
+            <div class="fw-book-cover-bottom">
+              <div class="fw-book-cover-intro">
+                <span class="fw-book-kicker">INSIDE THIS EDITION</span>
+                <h2>Every day,<br/><em>a new story.</em></h2>
+                <p>Explore the places, routes and little discoveries that make this journey yours.</p>
+                ${controls}
+              </div>
+              <div class="fw-book-cover-teasers">${rest.map((idx)=>tile(idx,false)).join("")}</div>
             </div>
           </div>
         `;
       }
 
-      return buildLeadHero(pageSpec.dayIndices[0], true);
+      const dayIndices = pageSpec.dayIndices || [];
+      const cards = dayIndices.map((idx,i)=>tile(idx, i===0 && dayIndices.length===3)).join("");
+      const layoutClass = dayIndices.length===1 ? "single" : dayIndices.length===2 ? "double" : dayIndices.length===3 ? "triple" : "quad";
+      return `
+        <div class="fw-book-contents-page">
+          <header class="fw-book-running-head">
+            <div><b>FLIPWANDER</b><span> / THE JOURNEY EDITION</span></div>
+            <div>${escape(trip.title)} <i>·</i> ${String(pIdx+1).padStart(2,"0")}</div>
+          </header>
+          <div class="fw-book-contents-heading">
+            <div><span class="fw-book-kicker">THE ITINERARY / CHAPTERS ${String(dayIndices[0]+1).padStart(2,"0")}–${String(dayIndices[dayIndices.length-1]+1).padStart(2,"0")}</span><h1>Days worth<br/><em>remembering.</em></h1></div>
+            <p>Turn the page and follow the journey, one carefully planned day at a time.</p>
+          </div>
+          <div class="fw-book-contents-grid ${layoutClass}">${cards}</div>
+          ${controls}
+        </div>
+      `;
     }
 
     let activeBookFlipAnim = false;
