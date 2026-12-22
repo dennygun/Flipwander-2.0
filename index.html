@@ -985,6 +985,31 @@
         fbAuth = firebase.auth();
         fbDb = firebase.firestore();
         fbAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+        async function migrateLegacyFlipWanderData(fbUser) {
+          if (!fbUser || !fbUser.email || !fbDb) return false;
+          const legacyKey = 'flipwander_v1_user_' + fbUser.email.toLowerCase().trim();
+          let legacyPayload = null;
+          try { const raw = localStorage.getItem(legacyKey); if (raw) legacyPayload = JSON.parse(raw); } catch (e) { console.warn('Could not read legacy FlipWander data', e); }
+          if (!legacyPayload || !Array.isArray(legacyPayload.trips) || legacyPayload.trips.length === 0) return false;
+          try {
+            const cloudRef = fbDb.collection('users').doc(fbUser.uid);
+            const cloudDoc = await cloudRef.get();
+            const cloudData = cloudDoc.exists ? cloudDoc.data() : null;
+            if (cloudData && Array.isArray(cloudData.trips) && cloudData.trips.length > 0) {
+              showToast('Your 2.0 cloud already has trips. Old 1.0 data was left untouched.');
+              return false;
+            }
+            applySavedPayload(legacyPayload);
+            saveState();
+            await pushToFirestoreNow();
+            showToast('Imported ' + legacyPayload.trips.length + ' trip(s) from FlipWander 1.0.');
+            return true;
+          } catch (err) {
+            console.warn('Legacy FlipWander migration failed:', err);
+            showToast('Could not import 1.0 trips: ' + (err.message || err.code || 'unknown error'));
+            return false;
+          }
+        }
         async function handleFirebaseUser(fbUser) {
           if (!fbUser) return;
           if (state.user && state.user.uid === fbUser.uid && fbUnsubscribe) return;
@@ -998,6 +1023,7 @@
             isFirebase: true
           };
           closeModal();
+          await migrateLegacyFlipWanderData(fbUser);
           await pullFromFirestore(fbUser.uid, displayName);
           renderHeaderAndHero();
           renderActiveView();
