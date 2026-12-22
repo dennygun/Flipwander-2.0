@@ -1799,8 +1799,10 @@
 
       fbUnsubscribe = fbDb.collection("users").doc(uid).onSnapshot((doc) => {
         if (!doc.exists) {
-          pushToFirestoreNow();
-          showToast(`Cloud profile created for ${displayName}`);
+          // Never create a cloud profile from fallback/default in-memory trips.
+          // A missing cloud document must not overwrite or replace locally saved journeys.
+          if (statusEl) statusEl.textContent = "No cloud copy found, local journeys preserved";
+          console.warn("FlipWander: cloud profile does not exist; automatic default-trip upload skipped.");
           return;
         }
         const data = doc.data();
@@ -2085,33 +2087,41 @@
     function loadInitialState() {
       const lastUserRaw = safeGetStorage(STORAGE_KEY_PREFIX + "last_user");
       if (lastUserRaw) {
-        try {
-          const u = JSON.parse(lastUserRaw);
-          if (u && u.email) {
-            state.user = u;
-            const userSaved = safeGetStorage(getUserStorageKey(u.email));
-            if (userSaved) {
+        const u = JSON.parse(lastUserRaw);
+        if (u && u.email) {
+          state.user = u;
+          const userSaved = safeGetStorage(getUserStorageKey(u.email));
+          if (userSaved) {
+            try {
               applySavedPayload(JSON.parse(userSaved));
               setTimeout(() => showToast(`Welcome back, ${u.name} — resumed where you left off`), 350);
-              return;
+              return true;
+            } catch (err) {
+              throw new Error("Your saved journeys could not be read: " + (err.message || err));
             }
           }
-        } catch (e) {}
+        }
       }
 
       const guestRaw = safeGetStorage(STORAGE_KEY_PREFIX + "guest");
       if (guestRaw) {
         try {
           applySavedPayload(JSON.parse(guestRaw));
-        } catch (e) {}
+          return true;
+        } catch (err) {
+          throw new Error("Your guest journeys could not be read: " + (err.message || err));
+        }
       }
+      return false;
     }
 
     function applySavedPayload(parsed) {
       if (!parsed || typeof parsed !== "object") throw new Error("Saved journey data is invalid");
+      const hasTripPayload = Object.prototype.hasOwnProperty.call(parsed, "trips");
       const loadedTrips = hydrateTripsFromCloud(parsed.trips);
       if (loadedTrips.length) state.trips = loadedTrips;
-      if (!Array.isArray(state.trips) || !state.trips.length) state.trips = createDefaultTrips();
+      else if (hasTripPayload) throw new Error("Saved data contains no valid journey records");
+      else if (!Array.isArray(state.trips) || !state.trips.length) state.trips = createDefaultTrips();
 
       if (pendingSharedTrip && pendingSharedTrip.id) {
         const shared = hydrateTripsFromCloud([pendingSharedTrip])[0];
@@ -2513,7 +2523,7 @@
     function renderHomeView(container) {
       // Home is the entry point, so tolerate partial or older trip records without
       // allowing one malformed place field to prevent the entire journey list.
-      if (!Array.isArray(state.trips) || !state.trips.length) state.trips = createDefaultTrips();
+      if (!Array.isArray(state.trips) || !state.trips.length) throw new Error("No saved journeys are available in memory");
       state.trips = state.trips.filter(trip => trip && typeof trip === "object" && trip.id).map(trip => ({
         ...trip,
         title: typeof trip.title === "string" ? trip.title : "Untitled journey",
@@ -2527,7 +2537,7 @@
           }))
         }))
       }));
-      if (!state.trips.length) state.trips = createDefaultTrips();
+      if (!state.trips.length) throw new Error("No valid saved journeys were found");
       if (!state.trips.some(trip => trip.id === state.activeTripId)) state.activeTripId = state.trips[0].id;
       const active = getActiveTrip() || state.trips[0];
       const stopsTotal = trip => (trip.days || []).reduce((n, day) => n + ((day.stops || []).length), 0);
@@ -6213,10 +6223,24 @@ ${rawText.slice(0, 28000)}`;
         loadInitialState();
       } catch (err) {
         console.error("FlipWander saved-state recovery:", err);
-        state.trips = createDefaultTrips();
-        state.activeTripId = state.trips[0].id;
-        state.activeView = "home";
-        state.activeDayIndex = -1;
+        const view = document.getElementById("viewContainer");
+        if (view) {
+          view.innerHTML = '<section class="p-8 text-center"><h2 class="text-xl font-bold">Saved journeys could not be loaded</h2><p class="mt-2">Your saved data has not been replaced with a sample trip.</p><p class="mt-2 text-sm opacity-70" id="fwHomeErrorDetail"></p><button id="fwRetryHome" type="button" class="mt-4 px-4 py-2 rounded bg-green-800 text-white">Retry loading journeys</button></section>';
+          const detail = document.getElementById("fwHomeErrorDetail");
+          if (detail) detail.textContent = err && err.message ? err.message : "Unknown saved-data error";
+          const retry = document.getElementById("fwRetryHome");
+          if (retry) retry.addEventListener("click", () => {
+            try {
+              loadInitialState();
+              renderHeaderAndHero();
+              renderActiveView();
+            } catch (retryError) {
+              const errorDetail = document.getElementById("fwHomeErrorDetail");
+              if (errorDetail) errorDetail.textContent = retryError && retryError.message ? retryError.message : "Saved journeys are still unavailable";
+            }
+          });
+        }
+        return;
       }
       try {
         renderHeaderAndHero();
@@ -6240,8 +6264,16 @@ ${rawText.slice(0, 28000)}`;
               if (currentView) currentView.innerHTML = '<section class="p-8 text-center"><h2 class="text-xl font-bold">My Journeys is still unavailable</h2><p class="mt-2">Your saved trips are preserved. You can continue using the other sections while this is resolved.</p><button id="fwRetryHomeAgain" type="button" class="mt-4 px-4 py-2 rounded bg-green-800 text-white">Try My Journeys again</button></section>';
               const again = document.getElementById("fwRetryHomeAgain");
               if (again) again.addEventListener("click", () => {
-                try { state.trips = createDefaultTrips(); state.activeTripId = state.trips[0].id; state.activeView = "home"; renderHeaderAndHero(); renderActiveView(); }
-                catch (finalError) { console.error("FlipWander safe Home retry failed:", finalError); }
+                try {
+                  loadInitialState();
+                  state.activeView = "home";
+                  renderHeaderAndHero();
+                  renderActiveView();
+                } catch (finalError) {
+                  console.error("FlipWander My Journeys retry failed:", finalError);
+                  const detail = document.getElementById("fwHomeErrorDetail");
+                  if (detail) detail.textContent = finalError && finalError.message ? finalError.message : "Saved journeys are still unavailable";
+                }
               });
             }
           });
