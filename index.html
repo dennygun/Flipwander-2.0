@@ -996,8 +996,35 @@
             const cloudDoc = await cloudRef.get();
             const cloudData = cloudDoc.exists ? cloudDoc.data() : null;
             if (cloudData && Array.isArray(cloudData.trips) && cloudData.trips.length > 0) {
-              showToast('Your 2.0 cloud already has trips. Old 1.0 data was left untouched.');
-              return false;
+              // Preserve all 2.0 trip data, but recover legacy 1.0 expense records
+              // for matching trips. Existing 2.0 expenses always take precedence.
+              let importedExpenses = 0;
+              const mergedTrips = cloudData.trips.map(cloudTrip => {
+                const legacyTrip = legacyPayload.trips.find(t => t && cloudTrip && t.id === cloudTrip.id);
+                if (!legacyTrip || !Array.isArray(legacyTrip.expenses) || !legacyTrip.expenses.length) return cloudTrip;
+                const currentExpenses = Array.isArray(cloudTrip.expenses) ? cloudTrip.expenses : [];
+                const seen = new Set(currentExpenses.map(e => e && e.id ? 'id:' + e.id : 'sig:' + [e && e.title, e && e.amount, e && e.category, e && e.paidBy].join('|')));
+                const additions = legacyTrip.expenses.filter(e => {
+                  if (!e) return false;
+                  const key = e.id ? 'id:' + e.id : 'sig:' + [e.title, e.amount, e.category, e.paidBy].join('|');
+                  if (seen.has(key)) return false;
+                  seen.add(key);
+                  importedExpenses++;
+                  return true;
+                });
+                return additions.length ? { ...cloudTrip, expenses: currentExpenses.concat(additions) } : cloudTrip;
+              });
+              if (importedExpenses > 0) {
+                const mergedPayload = { ...cloudData, trips: mergedTrips, updatedAt: new Date().toISOString() };
+                await cloudRef.set(mergedPayload, { merge: true });
+                applySavedPayload(mergedPayload);
+                saveState();
+                await pushToFirestoreNow();
+                showToast('Recovered ' + importedExpenses + ' budget expense(s) from FlipWander 1.0.');
+              } else {
+                showToast('No missing 1.0 budget expenses found for matching trips.');
+              }
+              return importedExpenses > 0;
             }
             applySavedPayload(legacyPayload);
             saveState();
