@@ -1018,12 +1018,15 @@
         if (stop.wallpaperImage || wallpaperLookupsInFlight.has(stop)) return;
         // Retry older failed lookups, but avoid starting the same lookup on every render.
         const lastAttempt = Number(stop.wallpaperLookupLastAttemptAt || 0);
-        if (lastAttempt && now - lastAttempt < 10 * 60 * 1000) return;
+        const providerVersion = "openverse-wikimedia-v2";
+        // Force one lookup with the new provider even if an older Wikimedia attempt is cooling down.
+        if (stop.wallpaperLookupProviderVersion === providerVersion && lastAttempt && now - lastAttempt < 10 * 60 * 1000) return;
         const placeName = String(stop.name || "").trim();
         if (!placeName) return;
         wallpaperLookupsInFlight.add(stop);
         stop.wallpaperLookupAttempted = true;
         stop.wallpaperLookupLastAttemptAt = now;
+        stop.wallpaperLookupProviderVersion = providerVersion;
         pending.push({ stop, placeName, tripTitle: getTripDestinationQuery(trip.title) });
       }));
       if (!pending.length) return;
@@ -2421,6 +2424,9 @@
 
     function renderActiveView() {
       const container = document.getElementById("viewContainer");
+      // Run place-photo discovery for the active trip in every view, not only Home and Book Mode.
+      const photoTrip = getActiveTrip();
+      if (photoTrip) ensureTripStopWallpapers(photoTrip);
       if (state.activeView === "home") {
         renderHomeView(container);
       } else if (state.activeView === "flip") {
@@ -2445,7 +2451,6 @@
 
     function renderHomeView(container) {
       const active = getActiveTrip();
-      state.trips.forEach(trip => ensureTripStopWallpapers(trip));
       const stopsTotal = trip => (trip.days || []).reduce((n, day) => n + ((day.stops || []).length), 0);
       const progressOf = trip => {
         const days = trip.days || [];
@@ -3163,7 +3168,6 @@
 
     function renderFlipView(container) {
       const trip = getActiveTrip();
-      ensureTripStopWallpapers(trip);
       const isMobileView = window.innerWidth < 768;
       const animClass = isMobileView
         ? (state.flipDirection === "prev" ? "flip-anim-down" : "flip-anim-up")
