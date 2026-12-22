@@ -3185,7 +3185,7 @@
         <div id="bookSpreadContainer" class="fw-magazine-day grid grid-cols-1 lg:grid-cols-12 gap-6 ${animClass}">
           <aside class="fw-magazine-contents lg:col-span-4 space-y-4">
             <div class="fw-magazine-chapter-card bg-white border border-flip-rule rounded-xl p-6 magazine-shadow lg:sticky lg:top-44">
-              <div class="text-[11px] font-bold uppercase tracking-widest text-flip-red mb-2">Daily Edition${getDayDateLabel(trip, dayIdx, true) ? ` · ${getDayDateLabel(trip, dayIdx, true)}` : ""}</div>
+              <div class="text-[11px] font-bold uppercase tracking-widest text-flip-red mb-2">CHAPTER ${String(dayIdx + 1).padStart(2,"0")}</div>
               <h2 class="font-editorial text-2xl sm:text-3xl font-extrabold text-flip-dark leading-tight mb-3">${escapeHtml(day.title)}</h2>
               <p class="text-sm text-flip-muted leading-relaxed mb-5">${escapeHtml(day.editorialNote)}</p>
 
