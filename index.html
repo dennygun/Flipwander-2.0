@@ -1582,7 +1582,7 @@
                   ? 'Recovered ' + importedExpenses + ' budget expense(s). USD labels changed to IDR, amounts unchanged.'
                   : 'Currency labels changed to IDR. Amounts were not converted.');
               } else {
-                showToast('No missing 1.0 budget expenses or USD labels found.');
+                // Nothing needed recovery. Keep this check silent to avoid showing a success-status message as an error on every sign-in.
               }
               return importedExpenses > 0 || relabelledTrips;
             }
