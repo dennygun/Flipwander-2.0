@@ -5305,9 +5305,7 @@
                 <span class="text-[11px] text-flip-muted">Wikimedia &amp; Saved</span>
               </div>
               <div id="pdPhotos" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                <div class="h-28 rounded-lg overflow-hidden bg-neutral-100 border border-flip-rule">
-                  <img src="${escapeHtml(heroImg)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" />
-                </div>
+                <div class="col-span-full text-xs text-flip-muted py-3">Loading place photos...</div>
               </div>
             </section>
 
@@ -5359,6 +5357,65 @@
       };
 
       document.getElementById("closePlaceDetailBtn").addEventListener("click", closeSheet);
+
+      const photosContainer = document.getElementById("pdPhotos");
+      photosContainer.addEventListener("click", (event) => {
+        const photoButton = event.target.closest(".pd-photo-choice");
+        if (!photoButton) return;
+        const photoUrl = photoButton.dataset.photoUrl;
+        if (!photoUrl) return;
+
+        const picker = document.createElement("div");
+        picker.className = "fixed inset-0 z-[70] bg-black/90 flex items-center justify-center p-4";
+        picker.innerHTML = `
+          <div class="w-full max-w-xl bg-white rounded-xl overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-4 py-3 border-b border-flip-rule">
+              <div>
+                <div class="text-sm font-bold text-flip-ink">Use this place photo?</div>
+                <div class="text-[11px] text-flip-muted">${escapeHtml(stop.name)}</div>
+              </div>
+              <button type="button" data-photo-action="close" class="w-8 h-8 rounded-full bg-flip-paper text-flip-ink" aria-label="Close photo preview">×</button>
+            </div>
+            <div class="bg-black max-h-[60vh] flex items-center justify-center">
+              <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(stop.name)}" class="max-h-[60vh] w-full object-contain" />
+            </div>
+            <div class="p-3 flex flex-col sm:flex-row gap-2">
+              <button type="button" data-photo-action="set" class="flex-1 rounded-lg bg-flip-dark text-white text-sm font-semibold py-3">Set as place wallpaper</button>
+              <button type="button" data-photo-action="close" class="rounded-lg border border-flip-rule text-flip-ink text-sm font-semibold px-5 py-3">Cancel</button>
+            </div>
+          </div>`;
+        overlay.appendChild(picker);
+
+        picker.addEventListener("click", (actionEvent) => {
+          const action = actionEvent.target.closest("[data-photo-action]")?.dataset.photoAction;
+          if (action === "close" || actionEvent.target === picker) {
+            picker.remove();
+            return;
+          }
+          if (action !== "set") return;
+          stop.wallpaperImage = photoUrl;
+          stop.wallpaperImageSource = "Wikimedia selected manually";
+          stop.wallpaperSelectedAt = new Date().toISOString();
+          stop.wallpaperFailedImages = (stop.wallpaperFailedImages || []).filter(url => url !== photoUrl);
+          stop.wallpaperLookupLastAttemptAt = Date.now();
+          stop.wallpaperLookupProviderVersion = "manual-selection";
+          saveState();
+          const hero = document.getElementById("pdHeroImage");
+          if (hero) {
+            hero.src = photoUrl;
+            hero.classList.remove("hidden");
+          }
+          photosContainer.querySelectorAll(".pd-photo-choice").forEach(button => {
+            const isCurrent = button.dataset.photoUrl === photoUrl;
+            const label = button.querySelector("span");
+            if (label) label.textContent = isCurrent ? "Current wallpaper" : "Choose photo";
+          });
+          if (state.user && state.user.uid && fbDb) pushToFirestoreNow();
+          renderActiveView();
+          picker.remove();
+          showToast("Place wallpaper updated");
+        });
+      });
 
       document.getElementById("pdSaveReviewBtn").addEventListener("click", () => {
         stop.userReview = document.getElementById("pdUserReviewInput").value.trim();
@@ -5461,27 +5518,17 @@
         } else {
           sumEl.textContent = `${stop.name} is listed under ${stop.category} for Day ${dayIdx + 1}. Tap TripAdvisor or Google Maps below for live traveler reviews and visitor photos.`;
         }
-        if (info.photos.length > 0) {
-          if (!getStopDisplayImage(stop)) {
-            stop.wallpaperImage = info.photos[0];
-            stop.wallpaperImageSource = "Wikipedia/Wikimedia place details";
-            stop.wallpaperLookupLastAttemptAt = Date.now();
-            saveState();
-            const hero = document.getElementById("pdHeroImage");
-            if (hero) {
-              hero.src = info.photos[0];
-              hero.classList.remove("hidden");
-            }
-            renderActiveView();
-          }
-          if (photosEl) {
-            const uniquePhotos = [...new Set(info.photos)].filter(url => url !== (stop.wallpaperImage || ""));
-            const extraHtml = uniquePhotos.map(url => `
-              <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="h-28 rounded-lg overflow-hidden bg-neutral-100 border border-flip-rule block">
-                <img src="${escapeHtml(url)}" alt="${escapeHtml(stop.name)}" loading="lazy" class="w-full h-full object-cover" />
-              </a>
+        if (photosEl) {
+          const photoList = [...new Set([getStopDisplayImage(stop), ...info.photos].filter(Boolean))];
+          if (photoList.length) {
+            photosEl.innerHTML = photoList.map((url, index) => `
+              <button type="button" class="pd-photo-choice group relative h-28 rounded-lg overflow-hidden bg-neutral-100 border border-flip-rule block text-left" data-photo-url="${escapeHtml(url)}" aria-label="Preview photo ${index + 1} for ${escapeHtml(stop.name)}">
+                <img src="${escapeHtml(url)}" alt="${escapeHtml(stop.name)}" loading="lazy" class="w-full h-full object-cover transition-transform group-hover:scale-105" onerror="this.closest('button').remove()" />
+                ${url === getStopDisplayImage(stop) ? '<span class="absolute left-1.5 bottom-1.5 rounded bg-black/70 text-white text-[9px] px-1.5 py-1">Current wallpaper</span>' : '<span class="absolute right-1.5 bottom-1.5 rounded bg-black/65 text-white text-[9px] px-1.5 py-1">Choose photo</span>'}
+              </button>
             `).join("");
-            photosEl.insertAdjacentHTML("beforeend", extraHtml);
+          } else {
+            photosEl.innerHTML = '<div class="col-span-full text-xs text-flip-muted py-3">No matching photos found for this place.</div>';
           }
         }
       });
