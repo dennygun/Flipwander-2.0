@@ -1004,6 +1004,12 @@
 
     const wallpaperLookupsInFlight = new WeakSet();
 
+    function getStopDisplayImage(stop) {
+      if (!stop) return "";
+      const candidates = [stop.wallpaperImage, stop.image];
+      return candidates.find(url => url && url !== IMG_TOKYO_COVER && url !== IMG_BALI_COVER) || "";
+    }
+
     function handleStopWallpaperError(img) {
       if (!img || img.dataset.fwRetryHandled === "1") return;
       img.dataset.fwRetryHandled = "1";
@@ -1011,14 +1017,16 @@
       img.remove();
       let affected = false;
       (state.trips || []).forEach(trip => (trip.days || []).forEach(day => (day.stops || []).forEach(stop => {
-        if (stop && stop.wallpaperImage && stop.wallpaperImage === failedUrl) {
-          stop.wallpaperFailedImages = Array.isArray(stop.wallpaperFailedImages) ? stop.wallpaperFailedImages : [];
-          if (!stop.wallpaperFailedImages.includes(failedUrl)) stop.wallpaperFailedImages.push(failedUrl);
-          stop.wallpaperImage = "";
-          stop.wallpaperLookupLastAttemptAt = 0;
-          stop.wallpaperLookupProviderVersion = "";
-          affected = true;
-        }
+        if (!stop) return;
+        const failedSavedPhoto = stop.wallpaperImage === failedUrl || stop.image === failedUrl;
+        if (!failedSavedPhoto) return;
+        stop.wallpaperFailedImages = Array.isArray(stop.wallpaperFailedImages) ? stop.wallpaperFailedImages : [];
+        if (!stop.wallpaperFailedImages.includes(failedUrl)) stop.wallpaperFailedImages.push(failedUrl);
+        if (stop.wallpaperImage === failedUrl) stop.wallpaperImage = "";
+        if (stop.image === failedUrl) stop.image = "";
+        stop.wallpaperLookupLastAttemptAt = 0;
+        stop.wallpaperLookupProviderVersion = "";
+        affected = true;
       })));
       if (affected) {
         saveState();
@@ -2484,7 +2492,7 @@
       const wallpaperTiles = trip => {
         const places = (trip.days || []).flatMap(day => (day.stops || []).map(stop => ({
           name: stop.name || day.title || "Sightseeing place",
-          image: stop.wallpaperImage || stop.image || ""
+          image: getStopDisplayImage(stop)
         }))).slice(0,6);
         if (!places.length) return "";
         return places.map((place, i) => `<div class="fw-wallpaper-tile fw-wallpaper-tile-${i+1}">${place.image ? `<img src="${escapeHtml(place.image)}" alt="${escapeHtml(place.name)}" loading="lazy" onerror="handleStopWallpaperError(this)">` : ""}<span>${escapeHtml(place.name)}</span></div>`).join("");
@@ -2869,7 +2877,7 @@
         const places = (d.stops || []).slice(0,6);
         const wallpaper = places.length
           ? places.map(stop => {
-              const image = stop.wallpaperImage || stop.image || "";
+              const image = getStopDisplayImage(stop);
               return `<div class="fw-book-day-wallpaper-tile">${image ? `<img src="${escape(image)}" alt="${escape(stop.name || "Sightseeing place")}" loading="eager" onerror="handleStopWallpaperError(this)">` : ""}<span>${escape(stop.name || "Sightseeing place")}</span></div>`;
             }).join("")
           : `<div class="fw-book-day-wallpaper-empty"></div>`;
@@ -2903,7 +2911,7 @@
         const coverPhotoSet = [];
         const coverPlaces = (trip.days || []).flatMap((day) => (day.stops || []).map(stop => ({
           name: stop.name || day.title || "Sightseeing place",
-          image: stop.wallpaperImage || stop.image || ""
+          image: getStopDisplayImage(stop)
         }))).slice(0,6);
         const coverWallpaper = coverPlaces.length
           ? `<div class="fw-book-cover-wallpaper">${coverPlaces.map((place,i)=>`<div class="fw-book-cover-wallpaper-tile fw-book-cover-wallpaper-tile-${i+1}">${place.image ? `<img src="${escape(place.image)}" alt="${escape(place.name)}" loading="eager" onerror="handleStopWallpaperError(this)">` : ""}<span>${escape(place.name)}</span></div>`).join("")}</div>`
@@ -3251,7 +3259,7 @@
         : day.stops.map((stop, idx) => {
             const nextStop = day.stops[idx + 1];
             const leg = nextStop ? estimateLegTransit(stop, nextStop, stop.transitModeToNext || "transit") : null;
-            const stopPhoto = stop.wallpaperImage || stop.image || "";
+            const stopPhoto = getStopDisplayImage(stop);
             const imgBlock = stopPhoto
               ? `<div class="relative h-52 sm:h-64 bg-neutral-200 overflow-hidden">
                    <img src="${escapeHtml(stopPhoto)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" onerror="handleStopWallpaperError(this)" />
@@ -3328,7 +3336,7 @@
                 const places = (day.stops || []).slice(0,6);
                 const wallpaper = places.length
                   ? places.map(stop => {
-                      const image = stop.wallpaperImage || stop.image || "";
+                      const image = getStopDisplayImage(stop);
                       return `<div class="fw-book-day-wallpaper-tile">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(stop.name || "Sightseeing place")}" loading="eager" onerror="handleStopWallpaperError(this)">` : ""}<span>${escapeHtml(stop.name || "Sightseeing place")}</span></div>`;
                     }).join("")
                   : `<div class="fw-book-day-wallpaper-empty"></div>`;
@@ -3456,7 +3464,7 @@
         : day.stops.map((stop, idx) => {
             const nextStop = day.stops[idx + 1];
             const leg = nextStop ? estimateLegTransit(stop, nextStop, stop.transitModeToNext || "transit") : null;
-            const stopPhoto = stop.wallpaperImage || stop.image || "";
+            const stopPhoto = getStopDisplayImage(stop);
             const imgBlock = stopPhoto
               ? `<div class="relative h-40 sm:h-48 bg-neutral-200 overflow-hidden">
                    <img src="${escapeHtml(stopPhoto)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" onerror="handleStopWallpaperError(this)" />
@@ -3702,8 +3710,8 @@
           ${cards.map(({ day, dIdx, stop, sIdx }) => `
             <div data-jump-day="${dIdx}" class="grid-story-card cursor-pointer bg-white border border-flip-rule rounded-xl overflow-hidden magazine-shadow card-hover flex flex-col justify-between">
               <div>
-                ${(stop.wallpaperImage || stop.image)
-                  ? `<div class="h-44 bg-neutral-200 overflow-hidden"><img src="${escapeHtml(stop.wallpaperImage || stop.image)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" onerror="handleStopWallpaperError(this)" /></div>`
+                ${(getStopDisplayImage(stop))
+                  ? `<div class="h-44 bg-neutral-200 overflow-hidden"><img src="${escapeHtml(getStopDisplayImage(stop))}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" onerror="handleStopWallpaperError(this)" /></div>`
                   : `<div class="h-24 bg-gradient-to-br from-neutral-900 to-neutral-700 p-4 flex items-end"><span class="text-[11px] font-bold uppercase tracking-widest text-white/80">${escapeHtml(stop.category)}</span></div>`
                 }
                 <div class="p-4">
@@ -5224,7 +5232,7 @@
       const existing = document.getElementById("placeDetailOverlay");
       if (existing) existing.remove();
 
-      const heroImg = stop.wallpaperImage || stop.image || trip.coverImage || IMG_TOKYO_COVER;
+      const heroImg = getStopDisplayImage(stop);
       const dateStr = getDayDateLabel(trip, dayIdx, true);
       const qEncoded = encodeURIComponent(stop.name);
       const tripAdvisorUrl = `https://www.tripadvisor.com/Search?q=${qEncoded}`;
@@ -5241,7 +5249,7 @@
         <div class="max-w-3xl mx-auto min-h-full bg-white flex flex-col pb-12">
           <!-- Full-bleed Top Photo with Swipe-Down Handle -->
           <div class="relative h-[44vh] min-h-[280px] max-h-[420px] bg-neutral-900 shrink-0 overflow-hidden">
-            <img src="${escapeHtml(heroImg)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" onerror="handleStopWallpaperError(this)" />
+            <img id="pdHeroImage" ${heroImg ? `src="${escapeHtml(heroImg)}"` : ""} alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover ${heroImg ? "" : "hidden"}" onerror="handleStopWallpaperError(this)" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/35"></div>
 
             <div class="absolute top-2.5 inset-x-0 flex flex-col items-center pointer-events-none">
@@ -5452,13 +5460,28 @@
         } else {
           sumEl.textContent = `${stop.name} is listed under ${stop.category} for Day ${dayIdx + 1}. Tap TripAdvisor or Google Maps below for live traveler reviews and visitor photos.`;
         }
-        if (info.photos.length > 0 && photosEl) {
-          const extraHtml = info.photos.map(url => `
-            <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="h-28 rounded-lg overflow-hidden bg-neutral-100 border border-flip-rule block">
-              <img src="${escapeHtml(url)}" alt="${escapeHtml(stop.name)}" loading="lazy" class="w-full h-full object-cover" />
-            </a>
-          `).join("");
-          photosEl.insertAdjacentHTML("beforeend", extraHtml);
+        if (info.photos.length > 0) {
+          if (!getStopDisplayImage(stop)) {
+            stop.wallpaperImage = info.photos[0];
+            stop.wallpaperImageSource = "Wikipedia/Wikimedia place details";
+            stop.wallpaperLookupLastAttemptAt = Date.now();
+            saveState();
+            const hero = document.getElementById("pdHeroImage");
+            if (hero) {
+              hero.src = info.photos[0];
+              hero.classList.remove("hidden");
+            }
+            renderActiveView();
+          }
+          if (photosEl) {
+            const uniquePhotos = [...new Set(info.photos)].filter(url => url !== (stop.wallpaperImage || ""));
+            const extraHtml = uniquePhotos.map(url => `
+              <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="h-28 rounded-lg overflow-hidden bg-neutral-100 border border-flip-rule block">
+                <img src="${escapeHtml(url)}" alt="${escapeHtml(stop.name)}" loading="lazy" class="w-full h-full object-cover" />
+              </a>
+            `).join("");
+            photosEl.insertAdjacentHTML("beforeend", extraHtml);
+          }
         }
       });
     }
