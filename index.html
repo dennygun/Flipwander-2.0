@@ -995,11 +995,22 @@
             const cloudRef = fbDb.collection('users').doc(fbUser.uid);
             const cloudDoc = await cloudRef.get();
             const cloudData = cloudDoc.exists ? cloudDoc.data() : null;
+            // Display USD-labelled amounts as IDR without changing any numeric values.
+            // Other currencies, such as JPY, remain unchanged.
+            const setIdrLabelOnly = trip => {
+              if (!trip) return trip;
+              if (trip.currency === "USD" || trip.currencySymbol === "$" || trip.currencySymbol === "$ ") {
+                return { ...trip, currency: "IDR", currencySymbol: "Rp " };
+              }
+              return trip;
+            };
+            legacyPayload.trips = legacyPayload.trips.map(setIdrLabelOnly);
             if (cloudData && Array.isArray(cloudData.trips) && cloudData.trips.length > 0) {
-              // Preserve all 2.0 trip data, but recover legacy 1.0 expense records
-              // for matching trips. Existing 2.0 expenses always take precedence.
+              // Preserve all 2.0 trip data, recover legacy expenses for matching trips,
+              // and change USD labels to IDR without converting any amounts.
               let importedExpenses = 0;
-              const mergedTrips = cloudData.trips.map(cloudTrip => {
+              const mergedTrips = cloudData.trips.map(originalCloudTrip => {
+                const cloudTrip = setIdrLabelOnly(originalCloudTrip);
                 const legacyTrip = legacyPayload.trips.find(t => t && cloudTrip && t.id === cloudTrip.id);
                 if (!legacyTrip || !Array.isArray(legacyTrip.expenses) || !legacyTrip.expenses.length) return cloudTrip;
                 const currentExpenses = Array.isArray(cloudTrip.expenses) ? cloudTrip.expenses : [];
@@ -1014,17 +1025,20 @@
                 });
                 return additions.length ? { ...cloudTrip, expenses: currentExpenses.concat(additions) } : cloudTrip;
               });
-              if (importedExpenses > 0) {
+              const relabelledTrips = mergedTrips.some((t, i) => t && cloudData.trips[i] && (t.currency !== cloudData.trips[i].currency || t.currencySymbol !== cloudData.trips[i].currencySymbol));
+              if (importedExpenses > 0 || relabelledTrips) {
                 const mergedPayload = { ...cloudData, trips: mergedTrips, updatedAt: new Date().toISOString() };
                 await cloudRef.set(mergedPayload, { merge: true });
                 applySavedPayload(mergedPayload);
                 saveState();
                 await pushToFirestoreNow();
-                showToast('Recovered ' + importedExpenses + ' budget expense(s) from FlipWander 1.0.');
+                showToast(importedExpenses > 0
+                  ? 'Recovered ' + importedExpenses + ' budget expense(s). USD labels changed to IDR, amounts unchanged.'
+                  : 'Currency labels changed to IDR. Amounts were not converted.');
               } else {
-                showToast('No missing 1.0 budget expenses found for matching trips.');
+                showToast('No missing 1.0 budget expenses or USD labels found.');
               }
-              return importedExpenses > 0;
+              return importedExpenses > 0 || relabelledTrips;
             }
             applySavedPayload(legacyPayload);
             saveState();
