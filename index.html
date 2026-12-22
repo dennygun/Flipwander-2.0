@@ -3172,7 +3172,7 @@
             <button id="prevSpreadBtn" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-md bg-white border border-flip-rule text-xs font-semibold hover:border-flip-ink transition-colors">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </button>
-            <span class="text-xs font-bold text-flip-ink">Day ${dayIdx + 1}/${trip.days.length}${getDayDateLabel(trip, dayIdx) ? ` · ${getDayDateLabel(trip, dayIdx)}` : ""}</span>
+            <span class="text-[10px] font-bold tracking-wider text-flip-muted">${String(dayIdx + 1).padStart(2,"0")} / ${String(trip.days.length).padStart(2,"0")}</span>
             <button id="nextSpreadBtn" ${dayIdx === trip.days.length - 1 ? "disabled" : ""} class="inline-flex items-center gap-1 px-2 py-1.5 rounded-md bg-flip-dark text-white text-xs font-semibold disabled:opacity-40 hover:bg-neutral-800 transition-colors">
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
@@ -3185,7 +3185,7 @@
         <div id="bookSpreadContainer" class="fw-magazine-day grid grid-cols-1 lg:grid-cols-12 gap-6 ${animClass}">
           <aside class="fw-magazine-contents lg:col-span-4 space-y-4">
             <div class="fw-magazine-chapter-card bg-white border border-flip-rule rounded-xl p-6 magazine-shadow lg:sticky lg:top-44">
-              <div class="text-[11px] font-bold uppercase tracking-widest text-flip-red mb-2">Chapter 0${dayIdx + 1}${getDayDateLabel(trip, dayIdx, true) ? ` · ${getDayDateLabel(trip, dayIdx, true)}` : " · Book Mode"}</div>
+              <div class="text-[11px] font-bold uppercase tracking-widest text-flip-red mb-2">Daily Edition${getDayDateLabel(trip, dayIdx, true) ? ` · ${getDayDateLabel(trip, dayIdx, true)}` : ""}</div>
               <h2 class="font-editorial text-2xl sm:text-3xl font-extrabold text-flip-dark leading-tight mb-3">${escapeHtml(day.title)}</h2>
               <p class="text-sm text-flip-muted leading-relaxed mb-5">${escapeHtml(day.editorialNote)}</p>
 
