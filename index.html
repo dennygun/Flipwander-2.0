@@ -3251,9 +3251,10 @@
         : day.stops.map((stop, idx) => {
             const nextStop = day.stops[idx + 1];
             const leg = nextStop ? estimateLegTransit(stop, nextStop, stop.transitModeToNext || "transit") : null;
-            const imgBlock = stop.image
+            const stopPhoto = stop.wallpaperImage || stop.image || "";
+            const imgBlock = stopPhoto
               ? `<div class="relative h-52 sm:h-64 bg-neutral-200 overflow-hidden">
-                   <img src="${escapeHtml(stop.image)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" />
+                   <img src="${escapeHtml(stopPhoto)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" onerror="handleStopWallpaperError(this)" />
                    <span class="absolute top-3 left-3 bg-flip-dark/85 text-white text-[11px] font-bold px-2.5 py-1 rounded-sm uppercase tracking-wider">Stop 0${idx + 1} · ${escapeHtml(stop.category)}</span>
                  </div>`
               : `<div class="px-5 pt-4 flex items-center justify-between">
@@ -3455,9 +3456,10 @@
         : day.stops.map((stop, idx) => {
             const nextStop = day.stops[idx + 1];
             const leg = nextStop ? estimateLegTransit(stop, nextStop, stop.transitModeToNext || "transit") : null;
-            const imgBlock = stop.image
+            const stopPhoto = stop.wallpaperImage || stop.image || "";
+            const imgBlock = stopPhoto
               ? `<div class="relative h-40 sm:h-48 bg-neutral-200 overflow-hidden">
-                   <img src="${escapeHtml(stop.image)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" />
+                   <img src="${escapeHtml(stopPhoto)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" onerror="handleStopWallpaperError(this)" />
                    <span class="absolute top-3 left-3 bg-flip-dark/85 text-white text-[11px] font-bold px-2.5 py-1 rounded-sm uppercase tracking-wider">Stop 0${idx + 1} · ${escapeHtml(stop.category)}</span>
                  </div>`
               : `<div class="px-5 pt-4 flex items-center justify-between">
@@ -3700,8 +3702,8 @@
           ${cards.map(({ day, dIdx, stop, sIdx }) => `
             <div data-jump-day="${dIdx}" class="grid-story-card cursor-pointer bg-white border border-flip-rule rounded-xl overflow-hidden magazine-shadow card-hover flex flex-col justify-between">
               <div>
-                ${stop.image
-                  ? `<div class="h-44 bg-neutral-200 overflow-hidden"><img src="${escapeHtml(stop.image)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" /></div>`
+                ${(stop.wallpaperImage || stop.image)
+                  ? `<div class="h-44 bg-neutral-200 overflow-hidden"><img src="${escapeHtml(stop.wallpaperImage || stop.image)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" onerror="handleStopWallpaperError(this)" /></div>`
                   : `<div class="h-24 bg-gradient-to-br from-neutral-900 to-neutral-700 p-4 flex items-end"><span class="text-[11px] font-bold uppercase tracking-widest text-white/80">${escapeHtml(stop.category)}</span></div>`
                 }
                 <div class="p-4">
@@ -5222,7 +5224,7 @@
       const existing = document.getElementById("placeDetailOverlay");
       if (existing) existing.remove();
 
-      const heroImg = stop.image || trip.coverImage || IMG_TOKYO_COVER;
+      const heroImg = stop.wallpaperImage || stop.image || trip.coverImage || IMG_TOKYO_COVER;
       const dateStr = getDayDateLabel(trip, dayIdx, true);
       const qEncoded = encodeURIComponent(stop.name);
       const tripAdvisorUrl = `https://www.tripadvisor.com/Search?q=${qEncoded}`;
@@ -5239,7 +5241,7 @@
         <div class="max-w-3xl mx-auto min-h-full bg-white flex flex-col pb-12">
           <!-- Full-bleed Top Photo with Swipe-Down Handle -->
           <div class="relative h-[44vh] min-h-[280px] max-h-[420px] bg-neutral-900 shrink-0 overflow-hidden">
-            <img src="${escapeHtml(heroImg)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" />
+            <img src="${escapeHtml(heroImg)}" alt="${escapeHtml(stop.name)}" class="w-full h-full object-cover" onerror="handleStopWallpaperError(this)" />
             <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/35"></div>
 
             <div class="absolute top-2.5 inset-x-0 flex flex-col items-center pointer-events-none">
