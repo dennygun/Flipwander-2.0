@@ -303,6 +303,44 @@
       .fw-view-checklist #newCheckText{grid-column:1/-1}
       .fw-view-budget>div{gap:12px!important}
     }
+
+    /* Editorial itinerary editor refinement */
+    .fw-view-edit>div:first-of-type{padding:8px 0 17px;border-bottom:1px solid var(--fw-line)}
+    .fw-view-edit .day-pill{background:#fff!important;border:1px solid var(--fw-line)!important;color:var(--fw-muted)!important;border-radius:999px!important;padding:10px 16px!important;letter-spacing:.2px}
+    .fw-view-edit .day-pill.bg-flip-red{background:var(--fw-green)!important;border-color:var(--fw-green)!important;color:#fff!important;box-shadow:0 5px 14px rgba(41,75,59,.16)!important}
+    .fw-view-edit #addDayBtn{border-radius:999px!important;padding:10px 15px!important;color:var(--fw-green)!important;border-color:#b8c4b6!important}
+    .fw-view-edit aside>div{position:relative;border-top:3px solid var(--fw-green)!important}
+    .fw-view-edit aside>div:after{content:"";position:absolute;right:22px;top:20px;width:34px;height:34px;border:1px solid var(--fw-line);border-radius:50%;opacity:.65}
+    .fw-view-edit aside h2{font-size:31px!important;letter-spacing:-.5px!important}
+    .fw-view-edit aside .text-flip-red{color:var(--fw-green)!important}
+    .fw-view-edit aside button#editDayTopicBtn{border-color:var(--fw-line)!important}
+    .fw-view-edit aside button#editDayTopicBtn:hover{color:var(--fw-green)!important;border-color:var(--fw-green)!important}
+    .fw-view-edit article{border-radius:13px!important;transition:box-shadow .25s ease,transform .25s ease}
+    .fw-view-edit article:hover{box-shadow:0 15px 36px rgba(32,41,35,.09)!important;transform:translateY(-2px)}
+    .fw-view-edit article .text-flip-red{color:var(--fw-green)!important;font-weight:700}
+    .fw-view-edit article h3{font-size:clamp(21px,2.2vw,27px)!important;letter-spacing:-.35px!important}
+    .fw-view-edit article p{border-left-color:#c5d0c1!important}
+    .fw-view-edit article button:hover{color:var(--fw-green)!important}
+    .fw-view-edit article button[data-delete-stop]:hover{color:#a44e3c!important;background:#fbf0ec!important}
+    .fw-view-edit .border-dashed.border-flip-red\/40{border-color:#aebfac!important}
+    .fw-view-edit .bg-red-50{background:#edf2eb!important;color:var(--fw-green)!important}
+    .fw-view-edit .text-flip-red{color:var(--fw-green)!important}
+    .fw-view-edit #bottomAddStopBtn{border-color:#b9c7b5!important;background:#faf9f5!important;color:var(--fw-green)!important}
+    .fw-view-edit #bottomAddStopBtn:hover{border-color:var(--fw-green)!important;background:#f0f3ed!important}
+    .fw-view-edit #bottomAddStopBtn i{color:var(--fw-green)!important}
+    .fw-view-edit #spreadAddStopBtn,.fw-view-edit #emptyAddStopBtn{background:var(--fw-green)!important;border-radius:7px!important}
+    .fw-view-edit .transit-mode-select{border-radius:999px!important;padding:7px 11px!important}
+    .fw-view-edit a[href*="google.com/maps"]{border-radius:999px!important;background:var(--fw-green)!important;padding:8px 13px!important}
+    @media(max-width:760px){
+      .fw-view-edit>div:first-of-type{overflow-x:auto;flex-wrap:nowrap!important;align-items:center!important;padding-bottom:13px}
+      .fw-view-edit>div:first-of-type>div{flex-wrap:nowrap!important;min-width:max-content}
+      .fw-view-edit .day-pill{white-space:nowrap}
+      .fw-view-edit aside>div:after{right:17px;top:17px}
+      .fw-view-edit aside h2{font-size:26px!important;max-width:85%}
+      .fw-view-edit article img{height:175px!important}
+      .fw-view-edit article .p-5{padding:16px!important}
+      .fw-view-edit article .flex.items-start.justify-between{gap:8px}
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-flip-red selection:text-white">
