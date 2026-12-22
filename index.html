@@ -707,6 +707,17 @@
 .fw-book-cover-only-nav .fw-book-page-control button:disabled{opacity:.35}
 @media(max-width:767px){.fw-book-cover-only-nav{right:12px;bottom:12px}.fw-book-cover-only-nav .fw-book-page-control>span{font-size:7px}}
 </style>
+<style id="fw-book-cover-tile-wallpaper">
+.fw-book-cover-photo.has-tile-wallpaper{background:#24372d;overflow:hidden;isolation:isolate}
+.fw-book-cover-wallpaper{position:absolute;inset:0;display:grid;grid-template-columns:1.15fr .85fr 1fr;grid-template-rows:1fr 1fr;gap:4px;padding:4px}
+.fw-book-cover-wallpaper-tile{position:relative;min-width:0;min-height:0;background-size:cover;background-position:center;overflow:hidden}
+.fw-book-cover-wallpaper-tile:after{content:"";position:absolute;inset:30% 0 0;background:linear-gradient(transparent,rgba(10,20,14,.68))}
+.fw-book-cover-wallpaper-tile span{position:absolute;z-index:1;left:12px;right:8px;bottom:13px;color:#fff;font:600 11px/1.2 'DM Sans',sans-serif;text-shadow:0 1px 5px #000}
+.fw-book-cover-wallpaper-tile-1{grid-row:span 2}
+.fw-book-cover-wallpaper-tile-4{grid-column:2}.fw-book-cover-wallpaper-tile-5{grid-column:3;grid-row:1}.fw-book-cover-wallpaper-tile-6{grid-column:2;grid-row:2}
+.fw-book-cover-wallpaper~.fw-book-cover-wash{background:linear-gradient(180deg,rgba(10,20,14,.12),transparent 25%,transparent 45%,rgba(10,20,14,.78))}
+@media(max-width:767px){.fw-book-cover-wallpaper{grid-template-columns:1.1fr .9fr;grid-template-rows:1fr 1fr;gap:3px;padding:3px}.fw-book-cover-wallpaper-tile-1{grid-row:span 2}.fw-book-cover-wallpaper-tile-3{grid-column:2;grid-row:1}.fw-book-cover-wallpaper-tile-4{grid-column:2;grid-row:2}.fw-book-cover-wallpaper-tile-5,.fw-book-cover-wallpaper-tile-6{display:none}.fw-book-cover-wallpaper-tile span{font-size:9px;left:8px;bottom:9px}}
+</style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-flip-red selection:text-white">
 
@@ -2660,10 +2671,25 @@
       `;
 
       if (pageSpec.layout === "cover") {
+        const isKyushuCover = /kyushu/i.test((trip.title || "") + " " + (trip.subtitle || ""));
+        const coverPhotoSet = [
+          "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1100&q=85",
+          "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=900&q=85",
+          "https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=900&q=85",
+          "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?auto=format&fit=crop&w=900&q=85",
+          "https://images.unsplash.com/photo-1542051841857-5f90071e7989?auto=format&fit=crop&w=900&q=85",
+          "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=900&q=85"
+        ];
+        const coverPlaces = (trip.days || []).flatMap((day, di) => (day.stops || []).map((stop, si) => ({
+          name: stop.name || day.title || "Kyushu",
+          image: /^https?:\\/\\//i.test(stop.image || "") ? stop.image : coverPhotoSet[(di + si) % coverPhotoSet.length]
+        }))).slice(0,6);
+        if (!coverPlaces.length) (trip.days || []).slice(0,6).forEach((day,i) => coverPlaces.push({name:day.title || "Kyushu",image:coverPhotoSet[i % coverPhotoSet.length]}));
+        const coverWallpaper = isKyushuCover ? `<div class="fw-book-cover-wallpaper">${coverPlaces.map((place,i)=>`<div class="fw-book-cover-wallpaper-tile fw-book-cover-wallpaper-tile-${i+1}" style="background-image:url('${escape(place.image)}')"><span>${escape(place.name)}</span></div>`).join("")}</div>` : `<img src="${escape(trip.coverImage || IMG_TOKYO_COVER)}" alt="${escape(trip.title)}" />`;
         return `
           <div class="fw-book-cover-layout fw-book-cover-only">
-            <div class="fw-book-cover-photo">
-              <img src="${escape(trip.coverImage || IMG_TOKYO_COVER)}" alt="${escape(trip.title)}" />
+            <div class="fw-book-cover-photo ${isKyushuCover ? "has-tile-wallpaper" : ""}">
+              ${coverWallpaper}
               <div class="fw-book-cover-wash"></div>
               <div class="fw-book-masthead"><span>F</span><b>FLIPWANDER</b><i>THE TRAVEL JOURNAL</i></div>
               <div class="fw-book-cover-title">
