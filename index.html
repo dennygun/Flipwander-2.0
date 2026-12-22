@@ -3636,13 +3636,14 @@
                 const leg = nextEntry ? estimateLegTransit(entry.stop, nextEntry.stop, entry.stop.transitModeToNext || "transit") : null;
                 const isDayJump = nextEntry && nextEntry.dayIdx !== entry.dayIdx;
                 return `
-                  <div class="p-2.5 rounded-lg bg-flip-paper border border-flip-rule">
+                  <button type="button" data-map-place="${entry.dayIdx}:${entry.stopIdx}" class="w-full text-left p-2.5 rounded-lg bg-flip-paper border border-flip-rule hover:border-flip-red hover:bg-white focus:outline-none focus:ring-2 focus:ring-flip-red/30 transition-colors cursor-pointer">
                     <div class="text-[11px] font-bold flex items-center gap-1.5" style="color:${entry.color}">
                       <span>Day ${entry.dayIdx + 1} · Stop ${entry.stopIdx + 1}</span>
                       <span class="text-flip-muted font-normal">· ${escapeHtml(entry.stop.time)}</span>
                     </div>
                     <div class="font-semibold text-sm text-flip-dark">${escapeHtml(entry.stop.name)}</div>
-                  </div>
+                    <div class="mt-1 text-[10px] font-semibold uppercase tracking-wide text-flip-red">View place details ↗</div>
+                  </button>
                   ${leg ? `
                     <div class="flex items-center justify-between px-3 py-1.5 text-xs ${isDayJump ? "bg-neutral-100 border-neutral-200" : "bg-red-50/70 border-red-100"} rounded-md border">
                       <span class="font-semibold ${isDayJump ? "text-flip-muted" : "text-flip-red"}">↓ ${isDayJump ? "Next Day · " : ""}${leg.minutes} min ${leg.label} (${leg.distanceKm} km)</span>
@@ -3655,6 +3656,13 @@
           </div>
         </div>
       `;
+
+      container.querySelectorAll("[data-map-place]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const [dayIndex, stopIndex] = btn.dataset.mapPlace.split(":").map(Number);
+          openPlaceDetailModal(dayIndex, stopIndex);
+        });
+      });
 
       container.querySelectorAll(".map-scope-btn").forEach(btn => {
         btn.addEventListener("click", () => {
