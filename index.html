@@ -710,7 +710,7 @@
 <style id="fw-book-cover-tile-wallpaper">
 .fw-book-cover-photo.has-tile-wallpaper{background:#24372d;overflow:hidden;isolation:isolate}
 .fw-book-cover-wallpaper{position:absolute;inset:0;display:grid;grid-template-columns:1.15fr .85fr 1fr;grid-template-rows:1fr 1fr;gap:4px;padding:4px}
-.fw-book-cover-wallpaper-tile{position:relative;min-width:0;min-height:0;background-size:cover;background-position:center;overflow:hidden}
+.fw-book-cover-wallpaper-tile{position:relative;min-width:0;min-height:0;overflow:hidden;background:linear-gradient(145deg,#536b57,#1e3028)}.fw-book-cover-wallpaper-tile>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .fw-book-cover-wallpaper-tile:after{content:"";position:absolute;inset:30% 0 0;background:linear-gradient(transparent,rgba(10,20,14,.68))}
 .fw-book-cover-wallpaper-tile span{position:absolute;z-index:1;left:12px;right:8px;bottom:13px;color:#fff;font:600 11px/1.2 'DM Sans',sans-serif;text-shadow:0 1px 5px #000}
 .fw-book-cover-wallpaper-tile-1{grid-row:span 2}
@@ -737,7 +737,7 @@
     .fw-book-day-wallpaper.count-3{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr}
     .fw-book-day-wallpaper.count-4{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
     .fw-book-day-wallpaper.count-5,.fw-book-day-wallpaper.count-6{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
-    .fw-book-day-wallpaper-tile,.fw-book-day-wallpaper-empty{position:relative;min-width:0;min-height:0;background-size:cover;background-position:center}
+    .fw-book-day-wallpaper-tile,.fw-book-day-wallpaper-empty{position:relative;min-width:0;min-height:0;overflow:hidden;background:linear-gradient(145deg,#536b57,#1e3028)}.fw-book-day-wallpaper-tile>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
     .fw-book-day-wallpaper-tile:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(0,0,0,.66))}
     .fw-book-day-wallpaper-tile span{position:absolute;z-index:1;left:7px;right:5px;bottom:7px;color:#fff;font:600 9px/1.2 "DM Sans",sans-serif;text-shadow:0 1px 4px #000;overflow-wrap:anywhere}
     .fw-book-day-tile>img{display:none}
@@ -2725,7 +2725,7 @@
         const wallpaper = places.length
           ? places.map((stop, i) => {
               const image = String(stop.image || "").startsWith("http") ? stop.image : wallpaperFallbacks[i % wallpaperFallbacks.length];
-              return `<div class="fw-book-day-wallpaper-tile" style="background-image:url('${escape(image)}')"><span>${escape(stop.name || "Sightseeing place")}</span></div>`;
+              return `<div class="fw-book-day-wallpaper-tile"><img src="${escape(image)}" alt="${escape(stop.name || "Sightseeing place")}" loading="eager" onerror="this.remove()"><span>${escape(stop.name || "Sightseeing place")}</span></div>`;
             }).join("")
           : `<div class="fw-book-day-wallpaper-empty" style="background-image:url('${escape(trip.coverImage || IMG_TOKYO_COVER)}')"></div>`;
         const transit = getDayTransitTotal(d);
@@ -2769,7 +2769,7 @@
           image: String(stop.image || "").startsWith("http") ? stop.image : coverPhotoSet[(di + si) % coverPhotoSet.length]
         }))).slice(0,6);
         if (!coverPlaces.length) (trip.days || []).slice(0,6).forEach((day,i) => coverPlaces.push({name:day.title || "Kyushu",image:coverPhotoSet[i % coverPhotoSet.length]}));
-        const coverWallpaper = isKyushuCover ? `<div class="fw-book-cover-wallpaper">${coverPlaces.map((place,i)=>`<div class="fw-book-cover-wallpaper-tile fw-book-cover-wallpaper-tile-${i+1}" style="background-image:url('${escape(place.image)}')"><span>${escape(place.name)}</span></div>`).join("")}</div>` : `<img src="${escape(trip.coverImage || IMG_TOKYO_COVER)}" alt="${escape(trip.title)}" />`;
+        const coverWallpaper = isKyushuCover ? `<div class="fw-book-cover-wallpaper">${coverPlaces.map((place,i)=>`<div class="fw-book-cover-wallpaper-tile fw-book-cover-wallpaper-tile-${i+1}"><img src="${escape(place.image)}" alt="${escape(place.name)}" loading="eager" onerror="this.remove()"><span>${escape(place.name)}</span></div>`).join("")}</div>` : `<img src="${escape(trip.coverImage || IMG_TOKYO_COVER)}" alt="${escape(trip.title)}" />`;
         return `
           <div class="fw-book-cover-layout fw-book-cover-only">
             <div class="fw-book-cover-photo ${isKyushuCover ? "has-tile-wallpaper" : ""}">
