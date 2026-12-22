@@ -2236,13 +2236,24 @@
       const dateLabel = trip => trip.dates || (trip.startDate ? new Date(trip.startDate + "T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}) : "Dates to be decided");
       const isKyushuTrip = trip => /kyushu/i.test((trip.title || "") + " " + (trip.subtitle || ""));
       const wallpaperTiles = trip => {
-        const places = (trip.days || []).flatMap((day, di) => (day.stops || []).map((stop, si) => ({
+        const photoSet = [
+          "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=900&q=85",
+          "https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=900&q=85",
+          "https://images.unsplash.com/photo-1478436127897-769e1b3f0f36?auto=format&fit=crop&w=900&q=85",
+          "https://images.unsplash.com/photo-1536098561742-ca998e48cbcc?auto=format&fit=crop&w=900&q=85",
+          "https://images.unsplash.com/photo-1542051841857-5f90071e7989?auto=format&fit=crop&w=900&q=85",
+          "https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=900&q=85"
+        ];
+        const places = (trip.days || []).flatMap((day, di) => (day.stops || []).map(stop => ({
           name: stop.name || day.title || "Kyushu",
-          image: stop.image || (day.stops || []).find(x => x.image)?.image || trip.coverImage || IMG_TOKYO_COVER,
-          day: di
-        }))).slice(0,8);
+          image: /^https?:\\/\\//i.test(stop.image || "") ? stop.image : photoSet[(di + (day.stops || []).indexOf(stop)) % photoSet.length]
+        }))).slice(0,6);
+        if (!places.length) {
+          const days = (trip.days || []).slice(0,6);
+          days.forEach((day,i) => places.push({name:day.title || "Kyushu",image:photoSet[i % photoSet.length]}));
+        }
         if (!places.length) return "";
-        return places.map((place, i) => `<div class="fw-wallpaper-tile fw-wallpaper-tile-${i+1}" style="background-image:url('${escapeHtml(place.image)}')"><span>${escapeHtml(place.name)}</span></div>`).join("");
+        return places.map((place, i) => `<div class="fw-wallpaper-tile fw-wallpaper-tile-${i+1}" style="background-image:linear-gradient(180deg,transparent 45%,rgba(12,20,16,.28)),url('${escapeHtml(place.image)}')"><span>${escapeHtml(place.name)}</span></div>`).join("");
       };
       const cards = state.trips.map(trip => {
         const pct = progressOf(trip), stopCount = stopsTotal(trip);
