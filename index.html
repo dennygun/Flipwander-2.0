@@ -489,6 +489,63 @@
   #viewContainer.fw-view-budget .text-sm.font-bold{overflow-wrap:anywhere}
 }
 </style>
+
+<style id="flipwander-magazine-redesign">
+:root{--fw-mag-paper:#f5f2eb;--fw-mag-ink:#202923;--fw-mag-green:#294b3b;--fw-mag-rust:#b96c4c;--fw-mag-line:#e4e0d7}
+#viewContainer:has(.fw-magazine-cover),#viewContainer:has(.fw-magazine-day){max-width:1320px!important;margin-inline:auto}
+#viewContainer .fw-magazine-cover{background:#f5f2eb!important;border:1px solid #ddd8ce!important;border-radius:2px!important;box-shadow:0 18px 55px #25292318!important}
+.fw-magazine-cover>div:first-child{position:relative;isolation:isolate}
+.fw-magazine-cover>div:first-child:after{content:"FLIPWANDER  /  THE JOURNEY EDITION";position:absolute;z-index:3;top:22px;left:76px;color:#fff;font:600 9px 'DM Sans',sans-serif;letter-spacing:2.4px;text-shadow:0 1px 8px #0008}
+.fw-magazine-cover h1{font-family:'Playfair Display',Georgia,serif!important;font-weight:500!important;font-size:clamp(34px,5vw,66px)!important;line-height:1.02!important;letter-spacing:-1.7px!important;max-width:850px;text-wrap:balance}
+.fw-magazine-cover .cover-day-tile{transition:filter .25s,transform .25s}
+.fw-magazine-cover .cover-day-tile:hover{filter:saturate(1.08)}
+.fw-magazine-cover .cover-day-tile h3{font-family:'Playfair Display',Georgia,serif!important;font-weight:500!important}
+.fw-magazine-cover .cover-day-tile img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.fw-magazine-cover .cover-day-tile:hover img{transform:scale(1.035)}
+.fw-magazine-day{align-items:start!important;gap:clamp(22px,4vw,58px)!important;padding:12px 0 48px}
+.fw-magazine-chapter-card{background:transparent!important;border:0!important;border-top:1px solid var(--fw-mag-ink)!important;border-radius:0!important;box-shadow:none!important;padding:22px 0!important}
+.fw-magazine-chapter-card>div:first-child{font-size:10px!important;letter-spacing:2.2px!important;color:var(--fw-mag-rust)!important}
+.fw-magazine-chapter-card h2{font:500 clamp(32px,3.4vw,48px)/1.04 'Playfair Display',Georgia,serif!important;letter-spacing:-1px;margin:12px 0 17px!important}
+.fw-magazine-chapter-card>p{font:400 14px/1.9 'DM Sans',sans-serif!important;color:#687168!important;max-width:34ch}
+.fw-magazine-chapter-card .border-t{border-color:var(--fw-mag-line)!important;padding-top:18px!important;margin-top:25px}
+.fw-magazine-chapter-card button{background:var(--fw-mag-green)!important;color:#fff!important;border:0!important;border-radius:2px!important;padding:13px!important;letter-spacing:.2px}
+.fw-magazine-stories{min-width:0}
+.fw-magazine-story{border:0!important;border-radius:2px!important;box-shadow:none!important;background:#fffefa!important;margin-bottom:25px;display:grid;grid-template-columns:minmax(220px,.88fr) minmax(0,1.12fr);align-items:stretch;min-height:260px;overflow:hidden}
+.fw-magazine-story>div:first-child:has(img){height:100%!important;min-height:260px}
+.fw-magazine-story>div:first-child img{height:100%!important;min-height:260px;object-fit:cover;transition:transform .7s}
+.fw-magazine-story:hover>div:first-child img{transform:scale(1.025)}
+.fw-magazine-story>div:last-child{padding:clamp(20px,3vw,38px)!important;display:flex;flex-direction:column;justify-content:center}
+.fw-magazine-story>div:last-child h3{font:500 clamp(25px,2.7vw,37px)/1.08 'Playfair Display',Georgia,serif!important;letter-spacing:-.5px;margin:7px 0 12px}
+.fw-magazine-story>div:last-child p{font:italic 14px/1.8 'Playfair Display',Georgia,serif!important;color:#74796f!important;border-color:#c9b8a8!important}
+.fw-magazine-day>div:first-child{font-size:11px;letter-spacing:.2px}
+.fw-magazine-day button{border-radius:2px!important}
+@media(max-width:767px){
+ #viewContainer:has(.fw-magazine-cover),#viewContainer:has(.fw-magazine-day){padding-inline:0!important}
+ .fw-magazine-cover{height:calc(100dvh - 112px)!important;min-height:560px!important;border-left:0!important;border-right:0!important}
+ .fw-magazine-cover>div:first-child{min-height:56%!important}
+ .fw-magazine-cover>div:first-child:after{top:19px;left:65px;font-size:8px;letter-spacing:1.7px}
+ .fw-magazine-cover h1{font-size:clamp(35px,10vw,49px)!important;max-width:92%}
+ .fw-magazine-cover .cover-day-tile h3{font-size:clamp(13px,3.8vw,18px)!important}
+ .fw-magazine-cover .cover-day-tile .p-2\.5{padding:9px!important}
+ .fw-magazine-day{display:flex!important;flex-direction:column!important;gap:17px!important;padding:0 0 34px}
+ .fw-magazine-contents,.fw-magazine-stories{width:100%!important;min-width:0}
+ .fw-magazine-chapter-card{padding:17px 0 20px!important;margin:0!important}
+ .fw-magazine-chapter-card h2{font-size:36px!important;max-width:15ch}
+ .fw-magazine-chapter-card>p{font-size:13px!important}
+ .fw-magazine-chapter-card .border-t{margin-top:17px;padding-top:14px}
+ .fw-magazine-story{display:flex!important;flex-direction:column!important;margin-bottom:16px;min-height:0}
+ .fw-magazine-story>div:first-child:has(img){height:225px!important;min-height:225px!important}
+ .fw-magazine-story>div:first-child img{height:225px!important;min-height:225px!important}
+ .fw-magazine-story>div:last-child{padding:20px 19px 23px!important}
+ .fw-magazine-story>div:last-child h3{font-size:29px!important}
+ .fw-magazine-story>div:last-child p{font-size:14px!important}
+}
+@media(min-width:768px){
+ .fw-magazine-day{grid-template-columns:minmax(245px,.72fr) minmax(0,1.55fr)!important}
+ .fw-magazine-contents{position:relative}
+}
+</style>
+
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-flip-red selection:text-white">
 
@@ -2818,7 +2875,7 @@
         const pageAnimClass = state.flipDirection === "none" ? "" : animClass;
 
         container.innerHTML = `
-          <div id="bookSpreadContainer" style="touch-action: none;" class="${pageAnimClass} relative h-[calc(100dvh-105px)] min-h-[480px] md:h-[calc(100vh-185px)] md:min-h-[560px] md:max-h-[760px] flex flex-col bg-white md:border md:border-flip-rule md:rounded-xl overflow-hidden md:magazine-shadow">
+          <div id="bookSpreadContainer" style="touch-action: none;" class="fw-magazine-cover ${pageAnimClass} relative h-[calc(100dvh-105px)] min-h-[480px] md:h-[calc(100vh-185px)] md:min-h-[560px] md:max-h-[760px] flex flex-col bg-white md:border md:border-flip-rule md:rounded-xl overflow-hidden md:magazine-shadow">
             ${buildBookPageInnerHtml(trip, pageIdx)}
           </div>
         `;
@@ -2895,7 +2952,7 @@
             ` : "";
 
             return `
-              <article data-open-stop="${dayIdx}:${idx}" class="place-detail-trigger cursor-pointer bg-white border border-flip-rule rounded-xl overflow-hidden magazine-shadow card-hover">
+              <article data-open-stop="${dayIdx}:${idx}" class="fw-magazine-story place-detail-trigger cursor-pointer bg-white border border-flip-rule rounded-xl overflow-hidden magazine-shadow card-hover">
                 ${imgBlock}
                 <div class="p-5 sm:p-6">
                   <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
@@ -2934,9 +2991,9 @@
         <p class="sm:hidden text-[11px] text-center text-flip-muted mb-3">Swipe up at bottom to flip next · Swipe down at top to flip back</p>
 
         <!-- Pure Read-Only Book Spread (Swipeable) -->
-        <div id="bookSpreadContainer" class="grid grid-cols-1 lg:grid-cols-12 gap-6 ${animClass}">
-          <aside class="lg:col-span-4 space-y-4">
-            <div class="bg-white border border-flip-rule rounded-xl p-6 magazine-shadow lg:sticky lg:top-44">
+        <div id="bookSpreadContainer" class="fw-magazine-day grid grid-cols-1 lg:grid-cols-12 gap-6 ${animClass}">
+          <aside class="fw-magazine-contents lg:col-span-4 space-y-4">
+            <div class="fw-magazine-chapter-card bg-white border border-flip-rule rounded-xl p-6 magazine-shadow lg:sticky lg:top-44">
               <div class="text-[11px] font-bold uppercase tracking-widest text-flip-red mb-2">Chapter 0${dayIdx + 1}${getDayDateLabel(trip, dayIdx, true) ? ` · ${getDayDateLabel(trip, dayIdx, true)}` : " · Book Mode"}</div>
               <h2 class="font-editorial text-2xl sm:text-3xl font-extrabold text-flip-dark leading-tight mb-3">${escapeHtml(day.title)}</h2>
               <p class="text-sm text-flip-muted leading-relaxed mb-5">${escapeHtml(day.editorialNote)}</p>
@@ -2960,7 +3017,7 @@
             </div>
           </aside>
 
-          <section class="lg:col-span-8">
+          <section class="fw-magazine-stories lg:col-span-8">
             ${stopsHtml}
             ${dayIdx < trip.days.length - 1 ? `
               <div class="mt-5 md:hidden">
