@@ -1753,15 +1753,34 @@
     }
 
     function hydrateTripsFromCloud(trips) {
-      return (trips || []).map(t => {
-        t.coverImage = hydrateImageRef(t.coverImage) || IMG_TOKYO_COVER;
-        (t.days || []).forEach(d => {
-          (d.stops || []).forEach(st => {
-            st.image = hydrateImageRef(st.image);
-          });
+      // Cloud and browser storage can contain older or partially written payloads.
+      // Normalize them before any renderer reads nested trip fields.
+      return (Array.isArray(trips) ? trips : [])
+        .filter(t => t && typeof t === "object" && !Array.isArray(t) && t.id)
+        .map(source => {
+          const t = { ...source };
+          t.title = typeof t.title === "string" && t.title.trim() ? t.title : "Untitled journey";
+          t.subtitle = typeof t.subtitle === "string" ? t.subtitle : "";
+          t.dates = typeof t.dates === "string" ? t.dates : "";
+          t.collaborators = Array.isArray(t.collaborators) ? t.collaborators.filter(x => typeof x === "string") : [];
+          t.checklist = Array.isArray(t.checklist) ? t.checklist.filter(x => x && typeof x === "object") : [];
+          t.expenses = Array.isArray(t.expenses) ? t.expenses.filter(x => x && typeof x === "object") : [];
+          t.days = (Array.isArray(t.days) ? t.days : [])
+            .filter(d => d && typeof d === "object" && !Array.isArray(d))
+            .map(day => ({
+              ...day,
+              title: typeof day.title === "string" && day.title.trim() ? day.title : "Untitled day",
+              stops: (Array.isArray(day.stops) ? day.stops : [])
+                .filter(st => st && typeof st === "object" && !Array.isArray(st))
+                .map(st => {
+                  const stop = { ...st };
+                  if (stop.image) stop.image = hydrateImageRef(stop.image);
+                  return stop;
+                })
+            }));
+          t.coverImage = hydrateImageRef(t.coverImage) || IMG_TOKYO_COVER;
+          return t;
         });
-        return t;
-      });
     }
 
     function startRealtimeFirestoreSync(uid, displayName) {
@@ -2084,34 +2103,39 @@
     }
 
     function applySavedPayload(parsed) {
-      if (parsed.trips && Array.isArray(parsed.trips) && parsed.trips.length > 0) {
-        state.trips = hydrateTripsFromCloud(parsed.trips);
-      }
+      if (!parsed || typeof parsed !== "object") throw new Error("Saved journey data is invalid");
+      const loadedTrips = hydrateTripsFromCloud(parsed.trips);
+      if (loadedTrips.length) state.trips = loadedTrips;
+      if (!Array.isArray(state.trips) || !state.trips.length) state.trips = createDefaultTrips();
+
       if (pendingSharedTrip && pendingSharedTrip.id) {
-        const sIdx = state.trips.findIndex(t => t.id === pendingSharedTrip.id);
-        if (sIdx >= 0) state.trips[sIdx] = pendingSharedTrip;
-        else state.trips.unshift(pendingSharedTrip);
-        state.activeTripId = pendingSharedTrip.id;
-        state.activeDayIndex = -1;
-        state.bookPageIndex = 0;
-        state.activeView = "flip";
-      } else {
-        if (parsed.activeTripId && state.trips.some(t => t.id === parsed.activeTripId)) {
-          state.activeTripId = parsed.activeTripId;
-        } else {
-          state.activeTripId = state.trips[0].id;
+        const shared = hydrateTripsFromCloud([pendingSharedTrip])[0];
+        if (shared) {
+          const sIdx = state.trips.findIndex(t => t.id === shared.id);
+          if (sIdx >= 0) state.trips[sIdx] = shared;
+          else state.trips.unshift(shared);
+          state.activeTripId = shared.id;
+          state.activeDayIndex = -1;
+          state.bookPageIndex = 0;
+          state.activeView = "flip";
         }
-        const trip = getActiveTrip();
-        state.activeDayIndex = typeof parsed.activeDayIndex === 'number' ? Math.max(-1, Math.min(parsed.activeDayIndex, trip.days.length - 1)) : -1;
-        state.activeView = parsed.activeView || "home";
-        // Re-entering the app in For You always starts on its dedicated cover.
+      } else {
+        state.activeTripId = parsed.activeTripId && state.trips.some(t => t.id === parsed.activeTripId)
+          ? parsed.activeTripId
+          : state.trips[0].id;
+        const trip = getActiveTrip() || state.trips[0];
+        state.activeDayIndex = typeof parsed.activeDayIndex === "number"
+          ? Math.max(-1, Math.min(parsed.activeDayIndex, Math.max(0, trip.days.length - 1)))
+          : -1;
+        const allowedViews = ["home", "flip", "edit", "grid", "map", "checklist", "budget"];
+        state.activeView = allowedViews.includes(parsed.activeView) ? parsed.activeView : "home";
         if (state.activeView === "flip") {
           state.activeDayIndex = -1;
           state.bookPageIndex = 0;
           state.flipDirection = "none";
         }
       }
-      state.googleMapsApiKey = parsed.googleMapsApiKey || "";
+      state.googleMapsApiKey = typeof parsed.googleMapsApiKey === "string" ? parsed.googleMapsApiKey : "";
     }
 
     function getActiveTrip() {
@@ -6160,13 +6184,32 @@ ${rawText.slice(0, 28000)}`;
       }
     }
 
-    window.addEventListener("DOMContentLoaded", async () => {
+    window.addEventListener("DOMContentLoaded", () => {
       setupPWA();
-      loadInitialState();
-      initFirebaseIfConfigured();
-      await tryLoadSharedHash();
-      renderHeaderAndHero();
-      renderActiveView();
+      try {
+        loadInitialState();
+      } catch (err) {
+        console.error("FlipWander saved-state recovery:", err);
+        state.trips = createDefaultTrips();
+        state.activeTripId = state.trips[0].id;
+        state.activeView = "home";
+        state.activeDayIndex = -1;
+      }
+      try {
+        renderHeaderAndHero();
+        renderActiveView();
+      } catch (err) {
+        console.error("FlipWander initial render failed:", err);
+        const view = document.getElementById("viewContainer");
+        if (view) view.innerHTML = '<section class="p-8 text-center"><h2 class="text-xl font-bold">Your journeys are taking longer to load</h2><p class="mt-2">Reload the page to try again. Your saved trips have not been deleted.</p><button class="mt-4 px-4 py-2 rounded bg-green-800 text-white" onclick="location.reload()">Reload FlipWander</button></section>';
+      }
+      try {
+        initFirebaseIfConfigured();
+      } catch (err) {
+        console.warn("FlipWander cloud sync could not start:", err);
+      }
+      // Never hold the initial app render behind a shared-link network request.
+      tryLoadSharedHash().catch(err => console.warn("FlipWander shared-link startup failed:", err));
 
       document.getElementById("tripSelect").addEventListener("change", (e) => {
         state.activeTripId = e.target.value;
@@ -6269,10 +6312,7 @@ ${rawText.slice(0, 28000)}`;
       });
 
       window.addEventListener("hashchange", () => {
-        if (tryLoadSharedHash()) {
-          renderHeaderAndHero();
-          renderActiveView();
-        }
+        tryLoadSharedHash().catch(err => console.warn("FlipWander shared-link navigation failed:", err));
       });
 
       document.addEventListener("keydown", (e) => {
