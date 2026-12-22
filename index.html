@@ -2682,7 +2682,7 @@
         ];
         const coverPlaces = (trip.days || []).flatMap((day, di) => (day.stops || []).map((stop, si) => ({
           name: stop.name || day.title || "Kyushu",
-          image: /^https?:\\/\\//i.test(stop.image || "") ? stop.image : coverPhotoSet[(di + si) % coverPhotoSet.length]
+          image: String(stop.image || "").startsWith("http") ? stop.image : coverPhotoSet[(di + si) % coverPhotoSet.length]
         }))).slice(0,6);
         if (!coverPlaces.length) (trip.days || []).slice(0,6).forEach((day,i) => coverPlaces.push({name:day.title || "Kyushu",image:coverPhotoSet[i % coverPhotoSet.length]}));
         const coverWallpaper = isKyushuCover ? `<div class="fw-book-cover-wallpaper">${coverPlaces.map((place,i)=>`<div class="fw-book-cover-wallpaper-tile fw-book-cover-wallpaper-tile-${i+1}" style="background-image:url('${escape(place.image)}')"><span>${escape(place.name)}</span></div>`).join("")}</div>` : `<img src="${escape(trip.coverImage || IMG_TOKYO_COVER)}" alt="${escape(trip.title)}" />`;
