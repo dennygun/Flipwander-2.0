@@ -696,6 +696,17 @@
 .fw-trip-image-mosaic>span{z-index:4;bottom:8px;left:9px}
 @media(max-width:760px){.fw-home-photo-mosaic .fw-wallpaper-tile span{font-size:9px}.fw-trip-image-mosaic{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}.fw-trip-image-mosaic .fw-wallpaper-tile-1{grid-row:span 2}}
 </style>
+
+<style id="flipwander-cover-only-page">
+.fw-book-cover-only{height:100%;min-height:0;display:flex;flex-direction:column}
+.fw-book-cover-only .fw-book-cover-photo{flex:1 1 100%;min-height:100%;}
+.fw-book-cover-only-nav{position:absolute;z-index:5;right:24px;bottom:18px}
+.fw-book-cover-only-nav .fw-book-page-control{margin:0;padding:8px 10px;border:1px solid #ffffff55;background:rgba(20,31,25,.48);color:#fff;backdrop-filter:blur(8px)}
+.fw-book-cover-only-nav .fw-book-page-control>span{color:#ffffffc9}
+.fw-book-cover-only-nav .fw-book-page-control button{color:#fff;border-color:#ffffff80}
+.fw-book-cover-only-nav .fw-book-page-control button:disabled{opacity:.35}
+@media(max-width:767px){.fw-book-cover-only-nav{right:12px;bottom:12px}.fw-book-cover-only-nav .fw-book-page-control>span{font-size:7px}}
+</style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-flip-red selection:text-white">
 
@@ -2530,13 +2541,10 @@
       if (bookLayoutCache.has(cacheKey)) return bookLayoutCache.get(cacheKey);
 
       const pages = [];
-      const firstCount = Math.min(2, trip.days.length);
-      pages.push({
-        layout: "cover",
-        dayIndices: Array.from({ length: firstCount }, (_, i) => i)
-      });
+      // The cover is its own page. It contains no itinerary content.
+      pages.push({ layout: "cover", dayIndices: [] });
 
-      let cursor = firstCount;
+      let cursor = 0;
       let seed = bookSessionSeed;
       for (let i = 0; i < trip.id.length; i++) {
         seed = (seed * 31 + trip.id.charCodeAt(i)) % 2147483647;
@@ -2641,11 +2649,8 @@
       `;
 
       if (pageSpec.layout === "cover") {
-        const first = pageSpec.dayIndices[0];
-        const rest = pageSpec.dayIndices.slice(1);
-        const lead = trip.days[first];
         return `
-          <div class="fw-book-cover-layout">
+          <div class="fw-book-cover-layout fw-book-cover-only">
             <div class="fw-book-cover-photo">
               <img src="${escape(trip.coverImage || IMG_TOKYO_COVER)}" alt="${escape(trip.title)}" />
               <div class="fw-book-cover-wash"></div>
@@ -2658,15 +2663,7 @@
               </div>
               <div class="fw-book-cover-issue">VOL. 01 <span>•</span> CURATED FOR YOUR JOURNEY</div>
               <button id="coverQuickSyncBtn" class="fw-book-settings" title="Sync and settings">⚙</button>
-            </div>
-            <div class="fw-book-cover-bottom">
-              <div class="fw-book-cover-intro">
-                <span class="fw-book-kicker">INSIDE THIS EDITION</span>
-                <h2>Every day,<br/><em>a new story.</em></h2>
-                <p>Explore the places, routes and little discoveries that make this journey yours.</p>
-                ${controls}
-              </div>
-              <div class="fw-book-cover-teasers">${rest.map((idx)=>tile(idx,false)).join("")}</div>
+              <div class="fw-book-cover-only-nav">${controls}</div>
             </div>
           </div>
         `;
