@@ -2906,7 +2906,7 @@
           image: stop.wallpaperImage || stop.image || ""
         }))).slice(0,6);
         const coverWallpaper = coverPlaces.length
-          ? `<div class="fw-book-cover-wallpaper">${coverPlaces.map((place,i)=>`<div class="fw-book-cover-wallpaper-tile fw-book-cover-wallpaper-tile-${i+1}">${place.image ? `<img src="${escape(place.image)}" alt="${escape(place.name)}" loading="eager" onerror="this.remove()">` : ""}<span>${escape(place.name)}</span></div>`).join("")}</div>`
+          ? `<div class="fw-book-cover-wallpaper">${coverPlaces.map((place,i)=>`<div class="fw-book-cover-wallpaper-tile fw-book-cover-wallpaper-tile-${i+1}">${place.image ? `<img src="${escape(place.image)}" alt="${escape(place.name)}" loading="eager" onerror="handleStopWallpaperError(this)">` : ""}<span>${escape(place.name)}</span></div>`).join("")}</div>`
           : `<img src="${escape(trip.coverImage || "")}" alt="${escape(trip.title)}" />`;
         return `
           <div class="fw-book-cover-layout fw-book-cover-only">
@@ -3328,7 +3328,7 @@
                 const wallpaper = places.length
                   ? places.map(stop => {
                       const image = stop.wallpaperImage || stop.image || "";
-                      return `<div class="fw-book-day-wallpaper-tile">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(stop.name || "Sightseeing place")}" loading="eager" onerror="this.remove()">` : ""}<span>${escapeHtml(stop.name || "Sightseeing place")}</span></div>`;
+                      return `<div class="fw-book-day-wallpaper-tile">${image ? `<img src="${escapeHtml(image)}" alt="${escapeHtml(stop.name || "Sightseeing place")}" loading="eager" onerror="handleStopWallpaperError(this)">` : ""}<span>${escapeHtml(stop.name || "Sightseeing place")}</span></div>`;
                     }).join("")
                   : `<div class="fw-book-day-wallpaper-empty"></div>`;
                 const date = getDayDateLabel(trip, dayIdx);
