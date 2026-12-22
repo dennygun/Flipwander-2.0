@@ -253,6 +253,34 @@
     @media(min-width:761px) and (max-width:1050px){.fw-trip-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
+    /* Route Atlas, map and itinerary panel */
+    .fw-view-map .map-scope-btn{background:#fff!important;border:1px solid var(--fw-line)!important;color:var(--fw-muted)!important;border-radius:999px!important;padding:10px 15px!important;white-space:nowrap}
+    .fw-view-map .map-scope-btn.bg-flip-dark,.fw-view-map .map-scope-btn.bg-flip-red{background:var(--fw-green)!important;border-color:var(--fw-green)!important;color:#fff!important;box-shadow:0 5px 14px rgba(41,75,59,.14)!important}
+    .fw-view-map .map-scope-btn span{box-shadow:0 0 0 2px rgba(255,255,255,.65)}
+    .fw-view-map>div:first-of-type{padding:0 0 16px;border-bottom:1px solid var(--fw-line);margin-bottom:19px!important}
+    .fw-view-map>div:first-of-type>span{font-size:10px;letter-spacing:.25px}
+    .fw-view-map .grid>div:first-child{border:1px solid var(--fw-line)!important;border-radius:15px!important;box-shadow:0 12px 32px rgba(32,41,35,.07)!important;padding:7px;background:#fff}
+    .fw-view-map #leafletMapEl{height:560px!important;border-radius:10px;overflow:hidden;background:#e8e9df}
+    .fw-view-map .grid>div:last-child{border:1px solid var(--fw-line)!important;border-radius:15px!important;padding:20px!important;background:#fbfaf6!important;max-height:574px!important}
+    .fw-view-map .grid>div:last-child h3{font:600 23px/1.2 'Playfair Display',Georgia,serif!important;color:var(--fw-ink)!important;padding-bottom:14px;border-bottom:1px solid var(--fw-line);margin-bottom:14px!important}
+    .fw-view-map .grid>div:last-child>div:nth-child(2){border:1px solid #d9dfd3!important;background:#eef2eb!important;color:var(--fw-green)!important;border-radius:10px!important;padding:13px!important;line-height:1.55}
+    .fw-view-map .grid>div:last-child .space-y-2\.5>div:nth-child(odd){background:#fff!important;border:1px solid var(--fw-line)!important;border-radius:10px!important;padding:13px!important;transition:border-color .2s ease,transform .2s ease}
+    .fw-view-map .grid>div:last-child .space-y-2\.5>div:nth-child(odd):hover{border-color:#aebfac!important;transform:translateX(2px)}
+    .fw-view-map .grid>div:last-child .space-y-2\.5>div:nth-child(odd) .font-semibold{font-size:13px!important;line-height:1.45;margin-top:4px}
+    .fw-view-map .grid>div:last-child .space-y-2\.5>div:nth-child(even){background:#f0f3ed!important;border-color:#dce4d8!important;border-radius:8px!important;color:var(--fw-green)!important;padding:9px 12px!important}
+    .fw-view-map .grid>div:last-child a{color:var(--fw-green)!important;text-decoration:none;border-bottom:1px solid #aebfac;padding-bottom:1px}
+    .fw-view-map .leaflet-control-zoom a{color:var(--fw-green)!important}
+    .fw-view-map .leaflet-popup-content-wrapper{border-radius:9px!important}
+    @media(max-width:760px){
+      .fw-view-map>div:first-of-type{display:block}
+      .fw-view-map>div:first-of-type>div{display:flex;overflow-x:auto;flex-wrap:nowrap!important;padding-bottom:5px;scrollbar-width:none}
+      .fw-view-map>div:first-of-type>div::-webkit-scrollbar{display:none}
+      .fw-view-map>div:first-of-type>span{display:block;margin-top:8px}
+      .fw-view-map #leafletMapEl{height:390px!important}
+      .fw-view-map .grid>div:last-child{max-height:none!important;padding:16px!important}
+      .fw-view-map .grid>div:last-child h3{font-size:21px!important}
+    }
+
     /* 2.0 screen-by-screen experience */
     .fw-view{max-width:1160px;margin:0 auto;padding:8px 0 54px}
     .fw-view-intro{display:flex;align-items:end;justify-content:space-between;gap:24px;padding:20px 2px 26px;margin-bottom:22px;border-bottom:1px solid var(--fw-line)}
