@@ -2257,7 +2257,7 @@
         ];
         const places = (trip.days || []).flatMap((day, di) => (day.stops || []).map(stop => ({
           name: stop.name || day.title || "Kyushu",
-          image: /^https?:\\/\\//i.test(stop.image || "") ? stop.image : photoSet[(di + (day.stops || []).indexOf(stop)) % photoSet.length]
+          image: String(stop.image || "").startsWith("http") ? stop.image : photoSet[(di + (day.stops || []).indexOf(stop)) % photoSet.length]
         }))).slice(0,6);
         if (!places.length) {
           const days = (trip.days || []).slice(0,6);
