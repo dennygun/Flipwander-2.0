@@ -1034,7 +1034,7 @@
       (trip.days || []).forEach((day, dayIndex) => (day.stops || []).forEach((stop, stopIndex) => {
         if (!stop) return;
         // Verified official exterior photo for Super Hotel Beppu Ekimae.
-        if (!stop.wallpaperImage && /super\s*hotel.*beppu|superhotel.*beppu|スーパーホテル別府/i.test(String(stop.name || ""))) {
+        if (!stop.wallpaperImage && /super\s*hotel.*beppu|superhotel.*beppu|スーパーホテル別府/i.test(String(stop.name || "")) && !(stop.wallpaperFailedImages || []).includes("https://www.superhotel.co.jp/img/common_gallery/348/43_DSC03554-E4.jpg")) {
           stop.wallpaperImage = "https://www.superhotel.co.jp/img/common_gallery/348/43_DSC03554-E4.jpg";
           stop.wallpaperLookupLastAttemptAt = now;
         }
@@ -1069,7 +1069,7 @@
           const score = placeTokens.reduce((total, token) => total + (title.includes(token) ? 1 : 0), 0);
           const info = page.imageinfo && page.imageinfo[0];
           return { page, score, url: info && (info.thumburl || info.url) };
-        }).filter(item => item.url && item.score > 0 && !(item.stop && (item.stop.wallpaperFailedImages || []).includes(item.url)))
+        }).filter(item => item.url && item.score > 0 && !(placeTokens.failedUrls || []).includes(item.url))
           .sort((a, b) => b.score - a.score);
         return ranked.length ? ranked[0].url : "";
       };
@@ -1123,6 +1123,7 @@
             console.warn("Place wallpaper lookup failed:", item.placeName, error);
             try {
               const tokens = item.placeName.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
+              tokens.failedUrls = item.stop.wallpaperFailedImages || [];
               const imageUrl = await findImage(item.placeName + " " + item.tripTitle, tokens);
               if (imageUrl) {
                 item.stop.wallpaperImage = imageUrl;
@@ -2869,7 +2870,7 @@
         const wallpaper = places.length
           ? places.map(stop => {
               const image = stop.wallpaperImage || stop.image || "";
-              return `<div class="fw-book-day-wallpaper-tile">${image ? `<img src="${escape(image)}" alt="${escape(stop.name || "Sightseeing place")}" loading="eager" onerror="this.remove()">` : ""}<span>${escape(stop.name || "Sightseeing place")}</span></div>`;
+              return `<div class="fw-book-day-wallpaper-tile">${image ? `<img src="${escape(image)}" alt="${escape(stop.name || "Sightseeing place")}" loading="eager" onerror="handleStopWallpaperError(this)">` : ""}<span>${escape(stop.name || "Sightseeing place")}</span></div>`;
             }).join("")
           : `<div class="fw-book-day-wallpaper-empty"></div>`;
         const transit = getDayTransitTotal(d);
