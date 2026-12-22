@@ -1868,6 +1868,12 @@
         const trip = getActiveTrip();
         state.activeDayIndex = typeof parsed.activeDayIndex === 'number' ? Math.max(-1, Math.min(parsed.activeDayIndex, trip.days.length - 1)) : -1;
         state.activeView = parsed.activeView || "home";
+        // Re-entering the app in For You always starts on its dedicated cover.
+        if (state.activeView === "flip") {
+          state.activeDayIndex = -1;
+          state.bookPageIndex = 0;
+          state.flipDirection = "none";
+        }
       }
       state.googleMapsApiKey = parsed.googleMapsApiKey || "";
     }
@@ -5867,6 +5873,11 @@ ${rawText.slice(0, 28000)}`;
       document.querySelectorAll(".nav-tab").forEach(btn => {
         btn.addEventListener("click", () => {
           state.activeView = btn.dataset.view;
+          if (state.activeView === "flip") {
+            state.activeDayIndex = -1;
+            state.bookPageIndex = 0;
+            state.flipDirection = "none";
+          }
           saveState();
           renderHeaderAndHero();
           renderActiveView();
@@ -5884,7 +5895,11 @@ ${rawText.slice(0, 28000)}`;
       document.querySelectorAll(".mnav-btn").forEach(btn => {
         btn.addEventListener("click", () => {
           state.activeView = btn.dataset.mnav;
-          if (state.activeView === "flip" && state.activeDayIndex < -1) state.activeDayIndex = -1;
+          if (state.activeView === "flip") {
+            state.activeDayIndex = -1;
+            state.bookPageIndex = 0;
+            state.flipDirection = "none";
+          }
           saveState();
           renderHeaderAndHero();
           renderActiveView();
