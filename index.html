@@ -2551,6 +2551,19 @@
     }
 
 
+    function isKyushuTrip(trip) {
+      if (!trip || typeof trip !== "object") return false;
+      const parts = [
+        trip.title, trip.destination, trip.location, trip.region, trip.country,
+        ...(Array.isArray(trip.days) ? trip.days.flatMap(day => [
+          day && day.title,
+          ...(Array.isArray(day && day.stops) ? day.stops.map(stop => stop && stop.name) : [])
+        ]) : [])
+      ];
+      const searchable = parts.filter(value => typeof value === "string").join(" ").toLowerCase();
+      return /\\bkyushu\\b|fukuoka|beppu|kumamoto|yufuin|aso|nagasaki|oita|kagoshima/.test(searchable);
+    }
+
     function renderHomeView(container) {
       // Home is the entry point, so tolerate partial or older trip records without
       // allowing one malformed place field to prevent the entire journey list.
