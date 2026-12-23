@@ -2630,10 +2630,7 @@
       }));
       entries.sort((a,b) => a.date.localeCompare(b.date) || a.minute-b.minute || a.stopIndex-b.stopIndex);
       if (!entries.length) return { happening: null, next: null, status: "unscheduled" };
-      const now = clock.today + "T" + String(Math.floor(clock.minuteOfDay/60)).padStart(2,"0") + ":" + String(clock.minuteOfDay%60).padStart(2,"0");
       const firstDate = entries[0].date;
-      const last = entries[entries.length-1];
-      const lastEnd = last.date + "T" + String(Math.floor((last.minute+last.duration)/60)%24).padStart(2,"0") + ":" + String((last.minute+last.duration)%60).padStart(2,"0");
       const current = entries.find(item => item.date === clock.today && clock.minuteOfDay >= item.minute && clock.minuteOfDay < item.minute + item.duration);
       if (current) {
         const next = entries.find(item => item.date > current.date || (item.date === current.date && item.minute >= current.minute + current.duration));
