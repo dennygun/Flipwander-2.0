@@ -297,6 +297,11 @@
     .fw-progress{height:3px;background:#e9e7df;border-radius:4px;margin-top:17px;overflow:hidden}
     .fw-progress i{display:block;height:100%;background:var(--fw-green)}
     .fw-trip-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:10px;color:#777D73}
+    .fw-next-stop{margin-top:15px;padding:11px 12px;background:#f2f1ea;border-left:2px solid var(--fw-green);display:flex;flex-direction:column;gap:4px;min-width:0}
+    .fw-next-stop-label{font-size:8px;letter-spacing:1.25px;font-weight:800;color:var(--fw-green)}
+    .fw-next-stop strong{font:600 15px 'Playfair Display',Georgia,serif;color:var(--fw-ink);line-height:1.25;overflow-wrap:anywhere}
+    .fw-next-stop small{font-size:9px;color:#777D73}
+
     .fw-trip-status{color:var(--fw-green);font-weight:700}
     .fw-inspiration{margin:54px 0 25px;background:var(--fw-sage);border-radius:11px;padding:28px 32px;display:flex;justify-content:space-between;align-items:center;gap:20px}
     .fw-inspiration h3{font:600 25px 'Playfair Display',Georgia,serif;margin:7px 0}
@@ -2564,6 +2569,62 @@
       return /\bkyushu\b|fukuoka|beppu|kumamoto|yufuin|aso|nagasaki|oita|kagoshima/.test(searchable);
     }
 
+    function getTripClockContext(trip) {
+      const text = [trip && trip.title, trip && trip.destination, trip && trip.country].filter(Boolean).join(" ").toLowerCase();
+      const stops = (trip && Array.isArray(trip.days) ? trip.days : []).flatMap(day => Array.isArray(day && day.stops) ? day.stops : []);
+      const japanCoords = stops.some(stop => typeof stop.lat === "number" && stop.lat >= 24 && stop.lat <= 46 && typeof stop.lng === "number" && stop.lng >= 122 && stop.lng <= 154);
+      const timeZone = /japan|kyushu|fukuoka|beppu|kumamoto|yufuin|aso|oita|nagasaki|tokyo|osaka|kyoto/.test(text) || japanCoords ? "Asia/Tokyo" : (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+      const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+        timeZone, year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+      }).formatToParts(new Date()).filter(part => part.type !== "literal").map(part => [part.type, part.value]));
+      return { timeZone, today: parts.year + "-" + parts.month + "-" + parts.day, year: Number(parts.year), month: Number(parts.month), minuteOfDay: Number(parts.hour) * 60 + Number(parts.minute) };
+    }
+
+    function getTripStartDateForClock(trip, clock) {
+      if (trip && trip.startDate) {
+        const match = String(trip.startDate).match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+        if (match) return match[1] + "-" + match[2] + "-" + match[3];
+      }
+      const range = String(trip && trip.dates || "").match(/([A-Za-z]{3,9})\\s+(\\d{1,2})\\s*[–-]\\s*([A-Za-z]{3,9})?\\s*(\\d{1,2})/);
+      if (!range) return "";
+      const months = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+      const startMonth = months.findIndex(month => month === range[1].slice(0,3).toLowerCase()) + 1;
+      const endMonth = range[3] ? months.findIndex(month => month === range[3].slice(0,3).toLowerCase()) + 1 : startMonth;
+      if (!startMonth || !endMonth) return "";
+      let year = clock.year;
+      if (startMonth > endMonth && clock.month <= endMonth) year--;
+      return year + "-" + String(startMonth).padStart(2,"0") + "-" + String(Number(range[2])).padStart(2,"0");
+    }
+
+    function getJourneyMoment(trip) {
+      const clock = getTripClockContext(trip);
+      const startDate = getTripStartDateForClock(trip, clock);
+      if (!startDate) return null;
+      const base = new Date(startDate + "T12:00:00Z");
+      if (isNaN(base.getTime())) return null;
+      const entries = [];
+      (trip.days || []).forEach((day, dayIndex) => (day.stops || []).forEach((stop, stopIndex) => {
+        const match = String(stop && stop.time || "").match(/^(\\d{1,2}):(\\d{2})$/);
+        if (!match || !stop.name) return;
+        const date = new Date(base.getTime());
+        date.setUTCDate(date.getUTCDate() + dayIndex);
+        const isoDate = date.getUTCFullYear() + "-" + String(date.getUTCMonth()+1).padStart(2,"0") + "-" + String(date.getUTCDate()).padStart(2,"0");
+        entries.push({
+          stop, day, dayIndex, stopIndex, date: isoDate,
+          minute: Number(match[1]) * 60 + Number(match[2]),
+          duration: Math.max(1, Number(stop.durationMin) || 60)
+        });
+      }));
+      entries.sort((a,b) => a.date.localeCompare(b.date) || a.minute-b.minute || a.stopIndex-b.stopIndex);
+      if (!entries.length) return null;
+      const current = entries.find(item => item.date === clock.today && clock.minuteOfDay >= item.minute && clock.minuteOfDay < item.minute + item.duration);
+      if (current) return { kind: "now", ...current, timeZone: clock.timeZone };
+      const next = entries.find(item => item.date > clock.today || (item.date === clock.today && item.minute > clock.minuteOfDay));
+      if (next) return { kind: "next", ...next, timeZone: clock.timeZone };
+      return { kind: "complete", ...entries[entries.length - 1], timeZone: clock.timeZone };
+    }
+
     function renderHomeView(container) {
       // Home is the entry point, so tolerate partial or older trip records without
       // allowing one malformed place field to prevent the entire journey list.
@@ -2585,11 +2646,6 @@
       if (!state.trips.some(trip => trip.id === state.activeTripId)) state.activeTripId = state.trips[0].id;
       const active = getActiveTrip() || state.trips[0];
       const stopsTotal = trip => (trip.days || []).reduce((n, day) => n + ((day.stops || []).length), 0);
-      const progressOf = trip => {
-        const days = trip.days || [];
-        if (!days.length) return 0;
-        return Math.round((days.filter(day => (day.stops || []).length > 0).length / days.length) * 100);
-      };
       const dateLabel = trip => trip.dates || (trip.startDate ? new Date(trip.startDate + "T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"}) : "Dates to be decided");
       const wallpaperTiles = trip => {
         const places = (trip.days || []).flatMap(day => (day.stops || []).map(stop => ({
@@ -2600,15 +2656,19 @@
         return places.map((place, i) => `<div class="fw-wallpaper-tile fw-wallpaper-tile-${i+1}">${place.image ? `<img src="${escapeHtml(place.image)}" alt="${escapeHtml(place.name)}" loading="lazy" onerror="handleStopWallpaperError(this)">` : ""}<span>${escapeHtml(place.name)}</span></div>`).join("");
       };
       const cards = state.trips.map(trip => {
-        const pct = progressOf(trip), stopCount = stopsTotal(trip);
+        const stopCount = stopsTotal(trip);
+        const moment = getJourneyMoment(trip);
         const destinations = [...new Set((trip.days || []).flatMap(day => (day.stops || []).map(stop => String(stop.name || "").split(",").slice(-1)[0].trim()).filter(Boolean)))].slice(0,2).join(" · ");
         const wallpaper = (trip.days || []).some(day => (day.stops || []).length);
+        const momentLabel = moment ? (moment.kind === "now" ? "HAPPENING NOW" : moment.kind === "next" ? "UP NEXT" : "JOURNEY COMPLETE") : "ITINERARY";
+        const momentName = moment ? (moment.kind === "complete" ? "All scheduled stops completed" : moment.stop.name) : (stopCount ? "Open itinerary" : "No stops planned");
+        const momentTime = moment ? (moment.kind === "complete" ? "Last stop: " : "") + moment.date + " · " + String(Math.floor(moment.minute/60)).padStart(2,"0") + ":" + String(moment.minute%60).padStart(2,"0") : stopCount + " places planned";
         return `<article class="fw-trip-card" data-home-trip="${escapeHtml(trip.id)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(trip.title)}">
           <div class="fw-trip-image ${wallpaper ? "fw-trip-image-mosaic" : ""}" style="${wallpaper ? "" : "background-image:url('" + escapeHtml(trip.coverImage || IMG_TOKYO_COVER) + "')"}">${wallpaper ? wallpaperTiles(trip) : ""}<span>${escapeHtml(destinations || "Your next destination")}</span></div>
           <div class="fw-trip-body"><div class="fw-trip-title">${escapeHtml(trip.title)}</div>
             <div class="fw-trip-meta"><span>${escapeHtml(dateLabel(trip))}</span><span>${(trip.days || []).length} days</span></div>
-            <div class="fw-progress"><i style="width:${pct}%"></i></div>
-            <div class="fw-trip-foot"><span>${stopCount} places planned</span><span class="fw-trip-status">${pct === 100 ? "All days planned" : pct + "% planned"}</span></div>
+            <div class="fw-next-stop"><span class="fw-next-stop-label">${momentLabel}</span><strong>${escapeHtml(momentName)}</strong><small>${escapeHtml(momentTime)}</small></div>
+            <div class="fw-trip-foot"><span>${stopCount} itinerary items</span><span class="fw-trip-status">${moment && moment.kind === "now" ? "In progress" : moment && moment.kind === "next" ? "Coming up" : moment && moment.kind === "complete" ? "Completed" : "Planned"}</span></div>
           </div></article>`;
       }).join("");
       container.innerHTML = `<div class="fw-home">
