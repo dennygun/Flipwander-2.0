@@ -837,6 +837,9 @@
       <button id="offlinePackBtn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-[#e9ede6] border border-[#dce3d9] text-[#294b3b] hover:bg-[#dfe6dc] transition-colors shrink-0" title="Prepare this journey for offline use">
         <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i><span>Offline Pack</span>
       </button>
+      <button id="travelWalletBtn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-[#f5eee8] border border-[#eaded4] text-[#80553e] hover:bg-[#eee3d9] transition-colors shrink-0" title="Open this journey's tickets and bookings">
+        <i data-lucide="wallet" class="w-3.5 h-3.5"></i><span>Travel Wallet</span>
+      </button>
       <button id="topRouteMapsBtn" class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-white border border-flip-rule hover:border-flip-red hover:text-flip-red transition-colors shrink-0">
         <i data-lucide="route" class="w-3.5 h-3.5"></i>
         <span>Route Maps</span>
@@ -6481,6 +6484,177 @@ ${rawText.slice(0, 28000)}`;
       window.addEventListener("offline", () => { const el = document.getElementById("fwOfflineNetwork"); if (el) el.textContent = "You are offline, saved content remains available."; });
     }
 
+
+    const FW_WALLET_DB_NAME = "flipwander-travel-wallet";
+    const FW_WALLET_DB_VERSION = 1;
+    let fwWalletDbPromise = null;
+    let fwWalletObjectUrl = null;
+
+    function fwWalletItems(trip) {
+      if (!trip) return [];
+      if (!Array.isArray(trip.travelWallet)) trip.travelWallet = [];
+      return trip.travelWallet;
+    }
+    function fwWalletOpenDb() {
+      if (!("indexedDB" in window)) return Promise.reject(new Error("This browser does not support local document storage."));
+      if (fwWalletDbPromise) return fwWalletDbPromise;
+      fwWalletDbPromise = new Promise((resolve, reject) => {
+        const request = indexedDB.open(FW_WALLET_DB_NAME, FW_WALLET_DB_VERSION);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains("attachments")) db.createObjectStore("attachments", {keyPath:"id"});
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error || new Error("Could not open document storage."));
+      });
+      return fwWalletDbPromise;
+    }
+    async function fwWalletPutAttachment(item, file, tripId) {
+      const db = await fwWalletOpenDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("attachments", "readwrite");
+        tx.objectStore("attachments").put({
+          id:item.attachmentId, tripId:tripId, name:file.name, type:file.type || "application/octet-stream",
+          size:file.size, blob:file, savedAt:new Date().toISOString()
+        });
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error || new Error("Could not save the document."));
+        tx.onabort = () => reject(tx.error || new Error("Document save was cancelled."));
+      });
+    }
+    async function fwWalletGetAttachment(id) {
+      const db = await fwWalletOpenDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("attachments", "readonly");
+        const req = tx.objectStore("attachments").get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error || new Error("Could not open the document."));
+      });
+    }
+    async function fwWalletDeleteAttachment(id) {
+      if (!id || !("indexedDB" in window)) return;
+      const db = await fwWalletOpenDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("attachments", "readwrite");
+        tx.objectStore("attachments").delete(id);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error || new Error("Could not remove the document."));
+      });
+    }
+    function fwWalletFormatSize(size) {
+      if (!Number.isFinite(size) || size <= 0) return "";
+      return size >= 1048576 ? (size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(size / 1024)) + " KB";
+    }
+    function fwWalletDateLabel(value) {
+      if (!value) return "Date not set";
+      const date = new Date(value + "T00:00:00");
+      return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+    }
+    function fwWalletRender(trip, overlay) {
+      const list = overlay.querySelector("#fwWalletList");
+      const items = fwWalletItems(trip).slice().sort((a,b) => String(a.date || "9999").localeCompare(String(b.date || "9999")));
+      const count = overlay.querySelector("#fwWalletCount");
+      if (count) count.textContent = items.length + (items.length === 1 ? " item" : " items");
+      if (!items.length) {
+        list.innerHTML = '<div class="rounded-lg border border-dashed border-[#d9d5ca] bg-[#f8f6f0] p-7 text-center"><div class="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-[#e9ede6] text-[#294b3b]"><i data-lucide="ticket" class="h-5 w-5"></i></div><h3 class="font-editorial text-lg font-semibold text-[#252923]">Your wallet is empty</h3><p class="mt-1 text-sm text-[#777d73]">Add flight tickets, hotel bookings, train reservations or QR documents.</p></div>';
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+      list.innerHTML = items.map(item => {
+        const day = (trip.days || []).find(d => d && d.id === item.dayId);
+        const attachment = item.attachmentName ? '<div class="mt-3 flex items-center gap-2 rounded-md bg-[#f5f2eb] px-3 py-2 text-xs text-[#555d53]"><i data-lucide="' + (String(item.attachmentType || "").startsWith("image/") ? "image" : "file-text") + '" class="h-4 w-4"></i><span class="min-w-0 flex-1 truncate">' + escapeHtml(item.attachmentName) + '</span><span class="text-[#8b8d82]">' + escapeHtml(fwWalletFormatSize(item.attachmentSize)) + '</span><button type="button" data-wallet-open="' + escapeHtml(item.id) + '" class="font-semibold text-[#294b3b]">Open</button></div>' : "";
+        return '<article class="rounded-lg border border-[#e5e0d6] bg-white p-4 shadow-sm"><div class="flex items-start justify-between gap-3"><div class="min-w-0"><div class="flex flex-wrap items-center gap-2"><span class="rounded-full bg-[#e9ede6] px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-[#294b3b]">' + escapeHtml(item.type || "Booking") + '</span><span class="text-xs text-[#85877d]">' + escapeHtml(fwWalletDateLabel(item.date)) + '</span></div><h3 class="mt-2 break-words font-editorial text-lg font-semibold text-[#252923]">' + escapeHtml(item.title || "Untitled booking") + '</h3><p class="mt-1 text-xs text-[#777d73]">' + escapeHtml([item.provider,item.location,day ? day.title : ""].filter(Boolean).join(" · ") || "Trip document") + '</p></div><button type="button" data-wallet-delete="' + escapeHtml(item.id) + '" aria-label="Delete item" class="rounded-md p-2 text-[#99968d] hover:bg-red-50 hover:text-red-700"><i data-lucide="trash-2" class="h-4 w-4"></i></button></div>' + (item.reference ? '<div class="mt-3 rounded-md border border-dashed border-[#d9d5ca] px-3 py-2"><div class="text-[9px] font-bold uppercase tracking-widest text-[#8b8d82]">Booking reference</div><div class="mt-1 break-all font-mono text-sm font-semibold tracking-wide text-[#252923]">' + escapeHtml(item.reference) + '</div></div>' : '') + (item.notes ? '<p class="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-[#62695f]">' + escapeHtml(item.notes) + '</p>' : '') + attachment + '</article>';
+      }).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+    function fwWalletOpenDialog() {
+      const trip = getActiveTrip();
+      if (!trip) return;
+      fwWalletItems(trip);
+      const old = document.getElementById("fwTravelWalletOverlay");
+      if (old) old.remove();
+      const overlay = document.createElement("div");
+      overlay.id = "fwTravelWalletOverlay";
+      overlay.className = "fixed inset-0 z-[101] flex items-center justify-center overflow-y-auto p-2 sm:p-5";
+      overlay.style.background = "rgba(20,29,23,.62)";
+      const dayOptions = (trip.days || []).map((day,index) => '<option value="' + escapeHtml(day.id || "") + '">Day ' + (index + 1) + ': ' + escapeHtml(day.title || "Day " + (index + 1)) + '</option>').join("");
+      overlay.innerHTML = '<section role="dialog" aria-modal="true" aria-labelledby="fwWalletTitle" class="my-auto flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-[#e4e0d7] bg-[#fffefa] shadow-2xl"><header class="flex items-start justify-between gap-4 border-b border-[#e4e0d7] px-5 py-4"><div><div class="text-[10px] font-bold uppercase tracking-[2px] text-[#9b765f]">Your journey documents</div><h2 id="fwWalletTitle" class="mt-1 font-editorial text-2xl font-semibold text-[#202923]">Travel Wallet</h2><p class="mt-1 text-sm text-[#777d73]">' + escapeHtml(trip.title || "Your journey") + '</p></div><button type="button" id="fwWalletClose" aria-label="Close" class="rounded-md p-2 text-[#777d73] hover:bg-[#f5f2eb]">✕</button></header><div class="grid min-h-0 flex-1 grid-cols-1 gap-0 overflow-y-auto md:grid-cols-5"><div class="border-b border-[#e4e0d7] bg-[#f8f6f0] p-4 md:col-span-2 md:border-b-0 md:border-r"><div class="flex items-center justify-between"><h3 class="font-editorial text-lg font-semibold text-[#252923]">Add a document</h3><span class="text-[10px] font-bold uppercase tracking-wide text-[#8b8d82]">New</span></div><form id="fwWalletForm" class="mt-3 space-y-3"><label class="block text-xs font-semibold text-[#555d53]">Document type<select id="fwWalletType" class="mt-1 w-full rounded-md border border-[#dedacf] bg-white px-3 py-2 text-sm"><option>Flight</option><option>Hotel</option><option>Train</option><option>Bus / Transfer</option><option>Attraction</option><option>Restaurant</option><option>Insurance</option><option>Other</option></select></label><label class="block text-xs font-semibold text-[#555d53]">Title<input id="fwWalletName" required maxlength="120" placeholder="e.g. Singapore Airlines, SQ 635" class="mt-1 w-full rounded-md border border-[#dedacf] bg-white px-3 py-2 text-sm"></label><div class="grid grid-cols-2 gap-2"><label class="block text-xs font-semibold text-[#555d53]">Date<input id="fwWalletDate" type="date" class="mt-1 w-full min-w-0 rounded-md border border-[#dedacf] bg-white px-2 py-2 text-sm"></label><label class="block text-xs font-semibold text-[#555d53]">Link to day<select id="fwWalletDay" class="mt-1 w-full min-w-0 rounded-md border border-[#dedacf] bg-white px-2 py-2 text-sm"><option value="">Not linked</option>' + dayOptions + '</select></label></div><label class="block text-xs font-semibold text-[#555d53]">Provider / airline / hotel<input id="fwWalletProvider" maxlength="100" placeholder="e.g. Singapore Airlines" class="mt-1 w-full rounded-md border border-[#dedacf] bg-white px-3 py-2 text-sm"></label><label class="block text-xs font-semibold text-[#555d53]">Location / route<input id="fwWalletLocation" maxlength="140" placeholder="e.g. Fukuoka → Tokyo" class="mt-1 w-full rounded-md border border-[#dedacf] bg-white px-3 py-2 text-sm"></label><label class="block text-xs font-semibold text-[#555d53]">Booking reference<input id="fwWalletReference" maxlength="100" placeholder="PNR / confirmation number" class="mt-1 w-full rounded-md border border-[#dedacf] bg-white px-3 py-2 text-sm"></label><label class="block text-xs font-semibold text-[#555d53]">Notes<textarea id="fwWalletNotes" rows="2" maxlength="1500" placeholder="Seat, check-in details, address, conditions…" class="mt-1 w-full resize-y rounded-md border border-[#dedacf] bg-white px-3 py-2 text-sm"></textarea></label><label class="block text-xs font-semibold text-[#555d53]">Ticket / QR / confirmation file<input id="fwWalletFile" type="file" accept="image/*,.pdf,application/pdf" class="mt-1 block w-full text-xs text-[#777d73] file:mr-2 file:rounded-md file:border-0 file:bg-[#e9ede6] file:px-3 file:py-2 file:text-xs file:font-semibold file:text-[#294b3b]"><span class="mt-1 block text-[10px] font-normal text-[#8b8d82]">PDF or image, up to 15 MB. Stored on this device.</span></label><p id="fwWalletError" class="hidden rounded-md bg-red-50 p-2 text-xs text-red-800"></p><button type="submit" class="w-full rounded-md bg-[#294b3b] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#203d2e]">Add to Travel Wallet</button></form></div><div class="min-h-[250px] p-4 md:col-span-3"><div class="mb-3 flex items-center justify-between gap-3"><h3 class="font-editorial text-lg font-semibold text-[#252923]">Saved documents</h3><span id="fwWalletCount" class="text-xs text-[#8b8d82]">0 items</span></div><div id="fwWalletList" class="space-y-3"></div><p class="mt-4 rounded-md bg-[#f5f2eb] p-3 text-[11px] leading-relaxed text-[#777d73]">Booking details sync with your journey. Uploaded files are stored privately in this browser on this device, and remain available offline. They are not uploaded to your FlipWander cloud account.</p></div></div></section>';
+      document.body.appendChild(overlay);
+      const close = () => { overlay.remove(); if (fwWalletObjectUrl) { URL.revokeObjectURL(fwWalletObjectUrl); fwWalletObjectUrl = null; } };
+      overlay.querySelector("#fwWalletClose").addEventListener("click", close);
+      overlay.addEventListener("click", event => { if (event.target === overlay) close(); });
+      overlay.querySelector("#fwWalletForm").addEventListener("submit", async event => {
+        event.preventDefault();
+        const error = overlay.querySelector("#fwWalletError");
+        error.classList.add("hidden");
+        const file = overlay.querySelector("#fwWalletFile").files[0] || null;
+        if (file && file.size > 15 * 1024 * 1024) { error.textContent = "File is larger than 15 MB. Please choose a smaller PDF or image."; error.classList.remove("hidden"); return; }
+        if (file && !(file.type.startsWith("image/") || file.type === "application/pdf")) { error.textContent = "Only image files and PDF documents are supported."; error.classList.remove("hidden"); return; }
+        const item = {
+          id:"wallet_" + Date.now() + "_" + Math.random().toString(36).slice(2,8),
+          type:overlay.querySelector("#fwWalletType").value,
+          title:overlay.querySelector("#fwWalletName").value.trim(),
+          date:overlay.querySelector("#fwWalletDate").value,
+          dayId:overlay.querySelector("#fwWalletDay").value,
+          provider:overlay.querySelector("#fwWalletProvider").value.trim(),
+          location:overlay.querySelector("#fwWalletLocation").value.trim(),
+          reference:overlay.querySelector("#fwWalletReference").value.trim(),
+          notes:overlay.querySelector("#fwWalletNotes").value.trim(),
+          createdAt:new Date().toISOString()
+        };
+        const submit = overlay.querySelector('button[type="submit"]');
+        submit.disabled = true; submit.textContent = "Saving…";
+        try {
+          if (file) {
+            item.attachmentId = item.id + "_file";
+            item.attachmentName = file.name;
+            item.attachmentType = file.type || "application/octet-stream";
+            item.attachmentSize = file.size;
+            await fwWalletPutAttachment(item,file,trip.id);
+          }
+          fwWalletItems(trip).push(item);
+          saveState();
+          overlay.querySelector("#fwWalletForm").reset();
+          fwWalletRender(trip,overlay);
+          showToast("Added to Travel Wallet");
+        } catch (err) {
+          error.textContent = err && err.message ? err.message : "Could not save this wallet item.";
+          error.classList.remove("hidden");
+          if (item.attachmentId) { try { await fwWalletDeleteAttachment(item.attachmentId); } catch (e) {} }
+        } finally { submit.disabled = false; submit.textContent = "Add to Travel Wallet"; }
+      });
+      overlay.querySelector("#fwWalletList").addEventListener("click", async event => {
+        const openBtn = event.target.closest("[data-wallet-open]");
+        const delBtn = event.target.closest("[data-wallet-delete]");
+        if (openBtn) {
+          const item = fwWalletItems(trip).find(x => x.id === openBtn.dataset.walletOpen);
+          if (!item || !item.attachmentId) return;
+          try {
+            const file = await fwWalletGetAttachment(item.attachmentId);
+            if (!file || !file.blob) throw new Error("This file is not stored on this device. It may have been added on another device.");
+            if (fwWalletObjectUrl) URL.revokeObjectURL(fwWalletObjectUrl);
+            fwWalletObjectUrl = URL.createObjectURL(file.blob);
+            const link = document.createElement("a");
+            link.href = fwWalletObjectUrl; link.target = "_blank"; link.rel = "noopener";
+            if (file.type === "application/pdf") link.download = file.name;
+            link.click();
+          } catch (err) { showToast(err.message || "Could not open this file"); }
+        }
+        if (delBtn) {
+          const item = fwWalletItems(trip).find(x => x.id === delBtn.dataset.walletDelete);
+          if (!item) return;
+          if (item.attachmentId) { try { await fwWalletDeleteAttachment(item.attachmentId); } catch (e) {} }
+          trip.travelWallet = fwWalletItems(trip).filter(x => x.id !== item.id);
+          saveState(); fwWalletRender(trip,overlay); showToast("Wallet item removed");
+        }
+      });
+      fwWalletRender(trip,overlay);
+    }
+    function setupTravelWallet() {
+      const button = document.getElementById("travelWalletBtn");
+      if (button) button.addEventListener("click", fwWalletOpenDialog);
+    }
+
     function setupPWA() {
       try {
         const icon192 = createAppIconDataUrl(192);
@@ -6549,6 +6723,7 @@ ${rawText.slice(0, 28000)}`;
     window.addEventListener("DOMContentLoaded", () => {
       setupPWA();
       setupOfflinePack();
+      setupTravelWallet();
       let savedStateLoadFailed = false;
       try {
         loadInitialState();
