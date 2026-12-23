@@ -850,7 +850,6 @@
         <button data-view="budget" class="nav-tab px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors">
           <i data-lucide="wallet" class="w-4 h-4"></i> Budget
         </button>
-        <button data-view="cameras" class="nav-tab px-3 py-1.5 rounded-md text-xs sm:text-sm font-semibold flex items-center gap-1.5 whitespace-nowrap transition-colors"><i data-lucide="video" class="w-4 h-4"></i> Live Cameras</button>
       </nav>
       <div class="hidden lg:flex items-center gap-2 text-xs text-flip-muted shrink-0">
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
@@ -2174,7 +2173,7 @@
         state.activeDayIndex = typeof parsed.activeDayIndex === "number"
           ? Math.max(-1, Math.min(parsed.activeDayIndex, trip.days.length - 1))
           : -1;
-        const allowedViews = ["home", "flip", "edit", "grid", "map", "checklist", "budget", "cameras"];
+        const allowedViews = ["home", "flip", "edit", "grid", "map", "checklist", "budget"];
         state.activeView = allowedViews.includes(parsed.activeView) ? parsed.activeView : "home";
         if (state.activeView === "flip") {
           state.activeDayIndex = -1;
@@ -2544,8 +2543,6 @@
         renderChecklistView(container);
       } else if (state.activeView === "budget") {
         renderBudgetView(container);
-      } else if (state.activeView === "cameras") {
-        renderCamerasView(container);
       }
 
       applyEditorialViewFrame(container);
@@ -4114,36 +4111,6 @@
           renderActiveView();
         });
       });
-    }
-
-    function renderCamerasView(container) {
-      const trip = getActiveTrip();
-      const cameras = [
-        {area:"Fukuoka",day:"Fukuoka days",name:"Hakata Station Front",type:"Live video",detail:"Station plaza and streets, Asahi Shimbun live stream.",url:"https://www.youtube.com/watch?v=3D1NIpeZyBg"},
-        {area:"Fukuoka",day:"Fukuoka days",name:"Fukuoka camera directory",type:"Multiple live feeds",detail:"Hakata Station, Tenjin crossing and Hakata Port.",url:"https://skilivecam.com/resorts/fukuoka"},
-        {area:"Beppu",day:"Beppu stay",name:"Beppu Bay and limited express trains",type:"Live video",detail:"Bay view and trains passing near Beppu.",url:"https://livecamjp.com/en/cam/beppu-bay/"},
-        {area:"Beppu",day:"Beppu stay",name:"Beppu Tower panorama",type:"Live webcam",detail:"Panoramic view of the city and hot-spring resort area.",url:"https://liveworldwebcams.com/beppu-live-webcam-japan/"},
-        {area:"Yufuin",day:"Yufuin visit",name:"Yufuin and Mount Yufu",type:"Live video",detail:"Town, Mount Yufu and occasional trains.",url:"https://overlookcams.com/cam/yufuin-and-mount-yufu-yufuin-oita/"},
-        {area:"Yufuin",day:"Yufuin visit",name:"Sagiridai Observatory",type:"Road / weather camera",detail:"Yufuin Basin, mountain visibility and winter road conditions.",url:"https://livejapan.fujiyamasan.com/oita-yufu-yufuin-r11-sagiridai-observatory/"},
-        {area:"Kumamoto",day:"Kumamoto days",name:"Kumamoto Castle and city",type:"Live video",detail:"KAB broadcaster camera overlooking the castle and city.",url:"https://www.youtube.com/watch?v=cT1TX3cMn8c"},
-        {area:"Kumamoto",day:"Kumamoto days",name:"Kumamoto camera directory",type:"Multiple live feeds",detail:"Castle, Kumamoto Station Shirakawa exit and city centre.",url:"https://skilivecam.com/resorts/kumamoto"},
-        {area:"Takachiho",day:"Takachiho visit",name:"Takachiho Gorge official camera",type:"Official live camera",detail:"Selectable views of Manai Falls, river, boats and columnar cliffs. Device compatibility may vary.",url:"https://www.town-takachiho.jp/top/soshiki/kikakukanko/2/2/311.html"},
-        {area:"Aso",day:"Aso area",name:"Aso Nakadake and Kusasenri",type:"Live video",detail:"Volcanic landscape and Kusasenri area. Check access restrictions separately.",url:"https://www.youtube.com/watch?v=-DDn7lAxR-8"}
-      ];
-      const groups = [];
-      cameras.forEach(function(c){ if(!groups.includes(c.area)) groups.push(c.area); });
-      let html = '<div class="max-w-5xl mx-auto"><div class="rounded-2xl p-6 md:p-8 mb-7 text-white" style="background:linear-gradient(120deg,#263d31,#526b55)"><div class="text-[10px] tracking-[.2em] uppercase font-bold opacity-75 mb-2">Field guide · Japan</div><h1 class="font-editorial text-3xl md:text-4xl font-bold">Live Cameras</h1><p class="text-sm opacity-85 mt-2 max-w-2xl">Live views and public road cameras around destinations on your Kyushu journey. Streams are hosted by their original providers and may pause or change.</p><div class="text-xs opacity-75 mt-4">'+escapeHtml(trip && trip.title ? trip.title : "Current journey")+' · '+cameras.length+' camera links</div></div>';
-      html += '<div class="flex flex-wrap gap-2 mb-6">'+groups.map(function(a){return '<a href="#fw-camera-'+encodeURIComponent(a)+'" class="px-3 py-1.5 rounded-full border border-flip-rule bg-white text-xs font-semibold">'+escapeHtml(a)+'</a>';}).join("")+'</div>';
-      groups.forEach(function(area){
-        const items=cameras.filter(function(c){return c.area===area;});
-        html += '<section id="fw-camera-'+escapeHtml(area)+'" class="mb-8"><div class="flex items-end justify-between gap-3 mb-3"><div><div class="text-[10px] font-bold tracking-[.18em] uppercase text-flip-red">'+escapeHtml(items[0].day)+'</div><h2 class="font-editorial text-2xl font-bold text-flip-dark">'+escapeHtml(area)+'</h2></div><span class="text-xs text-flip-muted">'+items.length+' camera'+(items.length===1?'':'s')+'</span></div><div class="grid grid-cols-1 md:grid-cols-2 gap-3">';
-        items.forEach(function(c){
-          html += '<article class="bg-white border border-flip-rule rounded-xl p-4 magazine-shadow"><div class="flex items-start justify-between gap-2"><div><h3 class="font-bold text-flip-dark">'+escapeHtml(c.name)+'</h3><p class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 mt-1">'+escapeHtml(c.type)+'</p></div><i data-lucide="video" class="w-5 h-5 text-flip-red shrink-0"></i></div><p class="text-sm text-flip-muted mt-2 mb-4">'+escapeHtml(c.detail)+'</p><a href="'+escapeHtml(c.url)+'" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-flip-dark text-white text-xs font-semibold hover:opacity-90">Open camera <i data-lucide="external-link" class="w-3.5 h-3.5"></i></a></article>';
-        });
-        html += '</div></section>';
-      });
-      html += '<div class="border-t border-flip-rule pt-4 text-xs text-flip-muted">Camera links open the original broadcaster or directory. Streams may pause or change. Road cameras are not necessarily views of the attraction itself.</div></div>';
-      container.innerHTML=html;
     }
 
     function renderBudgetView(container) {
