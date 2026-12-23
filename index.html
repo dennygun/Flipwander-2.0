@@ -834,6 +834,9 @@
         <i data-lucide="plus" class="w-3.5 h-3.5 text-flip-red"></i>
         <span>New Trip</span>
       </button>
+      <button id="offlinePackBtn" type="button" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-[#e9ede6] border border-[#dce3d9] text-[#294b3b] hover:bg-[#dfe6dc] transition-colors shrink-0" title="Prepare this journey for offline use">
+        <i data-lucide="download-cloud" class="w-3.5 h-3.5"></i><span>Offline Pack</span>
+      </button>
       <button id="topRouteMapsBtn" class="hidden sm:inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1.5 rounded-md bg-white border border-flip-rule hover:border-flip-red hover:text-flip-red transition-colors shrink-0">
         <i data-lucide="route" class="w-3.5 h-3.5"></i>
         <span>Route Maps</span>
@@ -6328,6 +6331,156 @@ ${rawText.slice(0, 28000)}`;
       }
     }
 
+
+    const FW_OFFLINE_SHELL_CACHE = "fw-app-shell-v1";
+    const FW_OFFLINE_PACK_PREFIX = "fw-offline-trip-";
+    const FW_OFFLINE_CORE_ASSETS = [
+      "https://cdn.tailwindcss.com/3.4.17",
+      "https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js",
+      "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+      "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+      "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js",
+      "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js",
+      "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"
+    ];
+    let fwOfflinePackBusy = false;
+    function fwOfflineMetaKey(tripId) {
+      return STORAGE_KEY_PREFIX + "offline_pack_" + String(tripId || "").replace(/[^a-zA-Z0-9_-]/g, "_");
+    }
+    function fwOfflineCacheName(tripId) {
+      return FW_OFFLINE_PACK_PREFIX + String(tripId || "journey").replace(/[^a-zA-Z0-9_-]/g, "_");
+    }
+    function fwGetOfflineMeta(tripId) {
+      try { return JSON.parse(localStorage.getItem(fwOfflineMetaKey(tripId)) || "null"); } catch (e) { return null; }
+    }
+    function fwOfflineBytesLabel(bytes) {
+      if (!Number.isFinite(bytes) || bytes <= 0) return "Size unavailable";
+      return bytes > 1048576 ? (bytes / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(bytes / 1024)) + " KB";
+    }
+    function fwOfflinePackUrls(trip) {
+      const urls = new Set();
+      const add = value => {
+        if (typeof value !== "string" || !value.trim() || /^(data:|blob:|javascript:)/i.test(value.trim())) return;
+        try { const u = new URL(value.trim(), location.href); if (u.protocol === "https:" || u.origin === location.origin) urls.add(u.href); } catch (e) {}
+      };
+      add(trip && trip.coverImage);
+      (trip && trip.days || []).forEach(day => (day && day.stops || []).forEach(stop => {
+        add(stop && stop.wallpaperImage); add(stop && stop.image);
+      }));
+      return Array.from(urls);
+    }
+    function fwOfflinePackDialog() {
+      const trip = getActiveTrip();
+      if (!trip) return;
+      const meta = fwGetOfflineMeta(trip.id);
+      const old = document.getElementById("fwOfflinePackOverlay");
+      if (old) old.remove();
+      const overlay = document.createElement("div");
+      overlay.id = "fwOfflinePackOverlay";
+      overlay.className = "fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-5";
+      overlay.style.background = "rgba(20,29,23,.58)";
+      const savedCopy = meta ? "Last saved " + new Date(meta.savedAt).toLocaleString() + ". " + (Number(meta.imageCount) || 0) + " place photos cached, " + (Number(meta.failedCount) || 0) + " items could not be saved." : "Save this journey's itinerary, essential app files and available place photos on this device.";
+      overlay.innerHTML = '<section role="dialog" aria-modal="true" aria-labelledby="fwOfflineTitle" class="w-full max-w-lg overflow-hidden rounded-xl border border-[#e4e0d7] bg-[#fffefa] shadow-2xl"><div class="flex items-start justify-between gap-4 border-b border-[#e4e0d7] px-5 py-4"><div><div class="text-[10px] font-bold uppercase tracking-[2px] text-[#9b765f]">Travel without signal</div><h2 id="fwOfflineTitle" class="mt-1 font-editorial text-2xl font-semibold text-[#202923]">Offline Travel Pack</h2><p class="mt-1 text-sm text-[#777d73]">' + escapeHtml(trip.title || "Your journey") + '</p></div><button type="button" id="fwOfflineClose" aria-label="Close" class="rounded-md p-2 text-[#777d73] hover:bg-[#f5f2eb]">✕</button></div><div class="space-y-4 p-5"><div class="flex items-center gap-2 text-sm"><span class="h-2.5 w-2.5 rounded-full ' + (navigator.onLine ? "bg-emerald-500" : "bg-amber-500") + '"></span><span id="fwOfflineNetwork">' + (navigator.onLine ? "You are online, ready to prepare your pack." : "You are offline, saved content remains available.") + '</span></div><div class="rounded-lg border border-[#e4e0d7] bg-[#f5f2eb] p-4"><div class="flex items-center justify-between gap-3"><strong class="text-sm text-[#202923]">Pack status</strong><span id="fwOfflineStatus" class="text-xs font-bold uppercase tracking-wide ' + (meta ? "text-emerald-700" : "text-[#777d73]") + '">' + (meta ? "Saved" : "Not prepared") + '</span></div><p id="fwOfflineDetails" class="mt-2 text-sm leading-relaxed text-[#777d73]">' + escapeHtml(savedCopy) + '</p><div class="mt-3 h-1.5 overflow-hidden rounded-full bg-[#deded4]"><div id="fwOfflineProgress" class="h-full w-0 rounded-full bg-[#294b3b] transition-all"></div></div><p id="fwOfflineProgressText" class="mt-2 text-xs text-[#777d73]">' + (meta ? "This pack is stored on this device." : "Nothing has been downloaded yet.") + '</p></div><div class="grid grid-cols-2 gap-3 text-xs"><div class="rounded-lg border border-[#e4e0d7] p-3"><div class="font-bold text-[#202923]">Included</div><p class="mt-1 leading-relaxed text-[#777d73]">Itinerary, place details, saved photos, checklist, budget and booking notes.</p></div><div class="rounded-lg border border-[#e4e0d7] p-3"><div class="font-bold text-[#202923]">Still needs internet</div><p class="mt-1 leading-relaxed text-[#777d73]">Live maps, map tiles, external booking pages, live transit and weather updates.</p></div></div><p id="fwOfflineStorage" class="text-[11px] text-[#777d73]">Checking device storage…</p><p id="fwOfflineError" class="hidden rounded-md bg-red-50 p-3 text-xs text-red-800"></p><div class="flex flex-wrap justify-between gap-2 pt-1"><button type="button" id="fwOfflineRemove" class="rounded-md border border-[#e4e0d7] px-3 py-2 text-xs font-semibold text-[#777d73] ' + (meta ? "" : "hidden") + '">Remove pack</button><div class="ml-auto flex gap-2"><button type="button" id="fwOfflineCancel" class="rounded-md px-3 py-2 text-xs font-semibold text-[#777d73]">Close</button><button type="button" id="fwOfflineSave" class="rounded-md bg-[#294b3b] px-4 py-2 text-xs font-semibold text-white">' + (meta ? "Update pack" : "Save for offline") + '</button></div></div></div></section>';
+      document.body.appendChild(overlay);
+      const close = () => overlay.remove();
+      overlay.querySelector("#fwOfflineClose").addEventListener("click", close);
+      overlay.querySelector("#fwOfflineCancel").addEventListener("click", close);
+      overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
+      overlay.querySelector("#fwOfflineSave").addEventListener("click", () => fwDownloadOfflinePack(trip, overlay));
+      overlay.querySelector("#fwOfflineRemove").addEventListener("click", () => fwRemoveOfflinePack(trip, overlay));
+      if (navigator.storage && navigator.storage.estimate) navigator.storage.estimate().then(info => {
+        const el = overlay.querySelector("#fwOfflineStorage");
+        if (el) el.textContent = "Device storage used: " + fwOfflineBytesLabel(info.usage || 0) + " of " + fwOfflineBytesLabel(info.quota || 0) + " available quota.";
+      }).catch(() => {});
+    }
+    function fwSetOfflineProgress(overlay, done, total, message) {
+      if (!overlay || !overlay.isConnected) return;
+      const bar = overlay.querySelector("#fwOfflineProgress");
+      const label = overlay.querySelector("#fwOfflineProgressText");
+      const status = overlay.querySelector("#fwOfflineStatus");
+      if (bar) bar.style.width = (total ? Math.round(done / total * 100) : 0) + "%";
+      if (label) label.textContent = message || (done + " of " + total + " items");
+      if (status) status.textContent = "Preparing";
+    }
+    async function fwCacheResource(cache, url, mode) {
+      try {
+        const request = new Request(url, {mode:mode || "cors", credentials:"omit", cache:"reload"});
+        const response = await fetch(request);
+        if (!response || (!response.ok && response.type !== "opaque")) return false;
+        await cache.put(new Request(url), response.clone());
+        return true;
+      } catch (e) { return false; }
+    }
+    async function fwDownloadOfflinePack(trip, overlay) {
+      if (fwOfflinePackBusy) return;
+      const errorEl = overlay.querySelector("#fwOfflineError");
+      if (!("caches" in window) || !("serviceWorker" in navigator)) {
+        errorEl.textContent = "Offline storage is not supported by this browser."; errorEl.classList.remove("hidden"); return;
+      }
+      if (!navigator.onLine) {
+        errorEl.textContent = "Connect to the internet before preparing or updating this pack."; errorEl.classList.remove("hidden"); return;
+      }
+      fwOfflinePackBusy = true;
+      const saveBtn = overlay.querySelector("#fwOfflineSave");
+      saveBtn.disabled = true; saveBtn.textContent = "Preparing…"; errorEl.classList.add("hidden");
+      let success = 0, failed = 0, imageSuccess = 0;
+      try {
+        await navigator.serviceWorker.register("./sw.js");
+        await navigator.serviceWorker.ready;
+        const shell = await caches.open(FW_OFFLINE_SHELL_CACHE);
+        const pack = await caches.open(fwOfflineCacheName(trip.id));
+        const pageUrl = new URL("./", location.href).href;
+        const photos = fwOfflinePackUrls(trip).slice(0, 80);
+        const tasks = [{url:pageUrl,image:false}].concat(FW_OFFLINE_CORE_ASSETS.map(url => ({url,image:false})), photos.map(url => ({url,image:true})));
+        let done = 0;
+        for (const task of tasks) {
+          if (!navigator.onLine) throw new Error("Connection lost. Your partial pack has been kept, reconnect to finish it.");
+          const ok = await fwCacheResource(task.image ? pack : shell, task.url, task.image ? "no-cors" : "cors");
+          if (ok) { success++; if (task.image) imageSuccess++; } else failed++;
+          done++; fwSetOfflineProgress(overlay, done, tasks.length, "Saving " + done + " of " + tasks.length + " items…");
+        }
+        const snapshotUrl = new URL("__fw_offline_pack__/" + encodeURIComponent(trip.id) + ".json", location.href).href;
+        await pack.put(snapshotUrl, new Response(JSON.stringify({trip:trip,savedAt:new Date().toISOString()}), {headers:{"Content-Type":"application/json"}}));
+        const meta = {tripId:trip.id,title:trip.title || "Journey",savedAt:new Date().toISOString(),imageCount:imageSuccess,failedCount:failed,assetCount:success,photoUrls:photos};
+        localStorage.setItem(fwOfflineMetaKey(trip.id), JSON.stringify(meta));
+        const status = overlay.querySelector("#fwOfflineStatus");
+        status.textContent = failed ? "Saved with gaps" : "Ready offline";
+        status.className = "text-xs font-bold uppercase tracking-wide " + (failed ? "text-amber-700" : "text-emerald-700");
+        overlay.querySelector("#fwOfflineDetails").textContent = "Saved " + new Date(meta.savedAt).toLocaleString() + ". " + imageSuccess + " place photos cached, " + failed + " items could not be saved.";
+        overlay.querySelector("#fwOfflineProgressText").textContent = "Completed, " + success + " items saved.";
+        overlay.querySelector("#fwOfflineProgress").style.width = "100%";
+        overlay.querySelector("#fwOfflineRemove").classList.remove("hidden");
+        saveBtn.textContent = "Update pack";
+        showToast(failed ? "Offline pack saved with some unavailable items" : "Offline travel pack is ready");
+      } catch (error) {
+        errorEl.textContent = error && error.message ? error.message : "Could not complete the offline pack.";
+        errorEl.classList.remove("hidden");
+        overlay.querySelector("#fwOfflineProgressText").textContent = "Stopped after " + success + " saved items. Retry when connected.";
+      } finally {
+        fwOfflinePackBusy = false; saveBtn.disabled = false;
+        if (saveBtn.textContent === "Preparing…") saveBtn.textContent = "Retry download";
+      }
+    }
+    async function fwRemoveOfflinePack(trip, overlay) {
+      if (!trip || !trip.id) return;
+      await caches.delete(fwOfflineCacheName(trip.id));
+      localStorage.removeItem(fwOfflineMetaKey(trip.id));
+      const status = overlay.querySelector("#fwOfflineStatus");
+      status.textContent = "Not prepared"; status.className = "text-xs font-bold uppercase tracking-wide text-[#777d73]";
+      overlay.querySelector("#fwOfflineDetails").textContent = "The saved offline copy for this journey has been removed. Your original itinerary and cloud data are unchanged.";
+      overlay.querySelector("#fwOfflineProgress").style.width = "0%";
+      overlay.querySelector("#fwOfflineProgressText").textContent = "Offline pack removed.";
+      overlay.querySelector("#fwOfflineRemove").classList.add("hidden");
+      overlay.querySelector("#fwOfflineSave").textContent = "Save for offline";
+      showToast("Offline pack removed from this device");
+    }
+    function setupOfflinePack() {
+      const button = document.getElementById("offlinePackBtn");
+      if (button) button.addEventListener("click", fwOfflinePackDialog);
+      window.addEventListener("online", () => { const el = document.getElementById("fwOfflineNetwork"); if (el) el.textContent = "You are online, ready to prepare your pack."; });
+      window.addEventListener("offline", () => { const el = document.getElementById("fwOfflineNetwork"); if (el) el.textContent = "You are offline, saved content remains available."; });
+    }
+
     function setupPWA() {
       try {
         const icon192 = createAppIconDataUrl(192);
@@ -6395,6 +6548,7 @@ ${rawText.slice(0, 28000)}`;
 
     window.addEventListener("DOMContentLoaded", () => {
       setupPWA();
+      setupOfflinePack();
       let savedStateLoadFailed = false;
       try {
         loadInitialState();
