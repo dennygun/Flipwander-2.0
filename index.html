@@ -299,6 +299,11 @@
     .fw-trip-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:10px;color:#777D73}
     .fw-next-stop{margin-top:15px;padding:11px 12px;background:#f2f1ea;border-left:2px solid var(--fw-green);display:flex;flex-direction:column;gap:4px;min-width:0}
     .fw-next-stop-label{font-size:8px;letter-spacing:1.25px;font-weight:800;color:var(--fw-green)}
+    .fw-next-stop-link{display:flex;align-items:center;gap:6px;text-align:left;font:600 15px 'Playfair Display',Georgia,serif;color:var(--fw-ink);line-height:1.25;overflow-wrap:anywhere;width:100%}
+    .fw-next-stop-link span{font:600 12px 'DM Sans',sans-serif;color:var(--fw-green)}
+    .fw-next-stop-link:focus-visible{outline:2px solid var(--fw-green);outline-offset:3px;border-radius:3px}
+    .fw-selected-itinerary-stop{outline:3px solid var(--fw-green)!important;outline-offset:4px;box-shadow:0 0 0 7px rgba(52,76,59,.12),0 14px 35px rgba(32,41,35,.12)!important;transition:box-shadow .2s ease,outline-color .2s ease}
+
     .fw-next-stop strong{font:600 15px 'Playfair Display',Georgia,serif;color:var(--fw-ink);line-height:1.25;overflow-wrap:anywhere}
     .fw-next-stop small{font-size:9px;color:#777D73}
 
@@ -2663,11 +2668,14 @@
         const momentLabel = moment ? (moment.kind === "now" ? "HAPPENING NOW" : moment.kind === "next" ? "UP NEXT" : "JOURNEY COMPLETE") : "ITINERARY";
         const momentName = moment ? (moment.kind === "complete" ? "All scheduled stops completed" : moment.stop.name) : (stopCount ? "Open itinerary" : "No stops planned");
         const momentTime = moment ? (moment.kind === "complete" ? "Last stop: " : "") + moment.date + " · " + String(Math.floor(moment.minute/60)).padStart(2,"0") + ":" + String(moment.minute%60).padStart(2,"0") : stopCount + " places planned";
+        const nextStopAction = moment && moment.kind !== "complete"
+          ? `<button type="button" class="fw-next-stop-link" data-home-next-stop="${escapeHtml(trip.id)}" data-day-idx="${moment.dayIndex}" data-stop-idx="${moment.stopIndex}" aria-label="Open ${escapeHtml(moment.stop.name)} in Daily Edition">${escapeHtml(momentName)} <span aria-hidden="true">↗</span></button>`
+          : `<strong>${escapeHtml(momentName)}</strong>`;
         return `<article class="fw-trip-card" data-home-trip="${escapeHtml(trip.id)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(trip.title)}">
           <div class="fw-trip-image ${wallpaper ? "fw-trip-image-mosaic" : ""}" style="${wallpaper ? "" : "background-image:url('" + escapeHtml(trip.coverImage || IMG_TOKYO_COVER) + "')"}">${wallpaper ? wallpaperTiles(trip) : ""}<span>${escapeHtml(destinations || "Your next destination")}</span></div>
           <div class="fw-trip-body"><div class="fw-trip-title">${escapeHtml(trip.title)}</div>
             <div class="fw-trip-meta"><span>${escapeHtml(dateLabel(trip))}</span><span>${(trip.days || []).length} days</span></div>
-            <div class="fw-next-stop"><span class="fw-next-stop-label">${momentLabel}</span><strong>${escapeHtml(momentName)}</strong><small>${escapeHtml(momentTime)}</small></div>
+            <div class="fw-next-stop"><span class="fw-next-stop-label">${momentLabel}</span>${nextStopAction}<small>${escapeHtml(momentTime)}</small></div>
             <div class="fw-trip-foot"><span>${stopCount} itinerary items</span><span class="fw-trip-status">${moment && moment.kind === "now" ? "In progress" : moment && moment.kind === "next" ? "Coming up" : moment && moment.kind === "complete" ? "Completed" : "Planned"}</span></div>
           </div></article>`;
       }).join("");
@@ -2689,6 +2697,34 @@
       document.getElementById("fwCreateTrip").addEventListener("click", create);
       document.getElementById("fwCreateTripBottom").addEventListener("click", create);
       document.getElementById("fwExploreTrips").addEventListener("click", () => document.getElementById("fwJourneys").scrollIntoView({behavior:"smooth",block:"start"}));
+      container.querySelectorAll("[data-home-next-stop]").forEach(button => {
+        button.addEventListener("click", event => {
+          event.preventDefault();
+          event.stopPropagation();
+          const tripId = button.dataset.homeNextStop;
+          const dayIdx = Number(button.dataset.dayIdx);
+          const stopIdx = Number(button.dataset.stopIdx);
+          const trip = state.trips.find(item => item.id === tripId);
+          if (!trip || !trip.days || !trip.days[dayIdx] || !trip.days[dayIdx].stops || !trip.days[dayIdx].stops[stopIdx]) return;
+          state.activeTripId = tripId;
+          state.activeDayIndex = dayIdx;
+          state.bookPageIndex = 0;
+          state.activeView = "flip";
+          state.flipDirection = "next";
+          saveState();
+          renderHeaderAndHero();
+          renderActiveView();
+          window.scrollTo({top:0,behavior:"smooth"});
+          requestAnimationFrame(() => {
+            const target = document.querySelector(`[data-open-stop="${dayIdx}:${stopIdx}"]`);
+            if (target) {
+              target.classList.add("fw-selected-itinerary-stop");
+              target.scrollIntoView({behavior:"smooth",block:"center"});
+              window.setTimeout(() => target.classList.remove("fw-selected-itinerary-stop"), 2600);
+            }
+          });
+        });
+      });
       container.querySelectorAll("[data-home-trip]").forEach(card => {
         const openTrip = () => {
           state.activeTripId = card.dataset.homeTrip; state.activeDayIndex = -1; state.bookPageIndex = 0; state.activeView = "flip";
