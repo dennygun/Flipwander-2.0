@@ -1,4 +1,4 @@
-const SHELL_CACHE = "fw-app-shell-v1";
+const SHELL_CACHE = "fw-app-shell-v2";
 const APP_ROOT = new URL("./", self.registration.scope).href;
 
 self.addEventListener("install", event => {
@@ -23,18 +23,27 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  const isAppNavigation = request.mode === "navigate" && url.origin === self.location.origin;
   event.respondWith((async () => {
+    if (isAppNavigation) {
+      try {
+        const fresh = await fetch(request, {cache:"no-store"});
+        if (fresh && fresh.ok) {
+          const cache = await caches.open(SHELL_CACHE);
+          await cache.put(APP_ROOT, fresh.clone());
+        }
+        return fresh;
+      } catch (error) {
+        const cache = await caches.open(SHELL_CACHE);
+        const fallback = await cache.match(APP_ROOT);
+        if (fallback) return fallback;
+        return Response.error();
+      }
+    }
     const cached = await caches.match(request, {ignoreSearch:true});
     if (cached) return cached;
-    try {
-      return await fetch(request);
-    } catch (error) {
-      if (request.mode === "navigate") {
-        const shell = await caches.open(SHELL_CACHE);
-        const fallback = await shell.match(APP_ROOT);
-        if (fallback) return fallback;
-      }
-      return Response.error();
-    }
+    try { return await fetch(request); }
+    catch (error) { return Response.error(); }
   })());
 });
