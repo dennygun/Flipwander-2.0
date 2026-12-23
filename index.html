@@ -1645,6 +1645,8 @@
             const cloudRef = fbDb.collection('users').doc(fbUser.uid);
             const cloudDoc = await cloudRef.get();
             const cloudData = cloudDoc.exists ? cloudDoc.data() : null;
+            const cloudHasPersonalTrips = Boolean(cloudData && Array.isArray(cloudData.trips) &&
+              cloudData.trips.some(trip => !isBundledSampleTrip(trip)));
             // Display USD-labelled amounts as IDR without changing any numeric values.
             // Other currencies, such as JPY, remain unchanged.
             const setIdrLabelOnly = trip => {
@@ -1655,7 +1657,7 @@
               return trip;
             };
             legacyPayload.trips = legacyPayload.trips.map(setIdrLabelOnly);
-            if (cloudData && Array.isArray(cloudData.trips) && cloudData.trips.length > 0) {
+            if (cloudHasPersonalTrips) {
               // Preserve all 2.0 trip data, recover legacy expenses for matching trips,
               // and change USD labels to IDR without converting any amounts.
               let importedExpenses = 0;
@@ -1731,6 +1733,7 @@
         });
         fbAuth.onAuthStateChanged((fbUser) => {
           if (fbUser) handleFirebaseUser(fbUser);
+          else if (!state.trips.length) showNoSavedJourneys("No signed-in cloud account was detected. Sign in with the Google account used to save your itinerary.");
         });
         return true;
       } catch (err) {
@@ -1752,11 +1755,17 @@
       });
     }
 
+    function isBundledSampleTrip(trip) {
+      if (!trip || typeof trip !== "object") return false;
+      return (trip.id === "trip_tokyo_2026" && trip.title === "Tokyo: Neon, Temples & Markets") ||
+        (trip.id === "trip_bali_2026" && trip.title === "Bali: Emerald Terraces & Cliffs");
+    }
+
     function hydrateTripsFromCloud(trips) {
       // Cloud and browser storage can contain older or partially written payloads.
       // Normalize them before any renderer reads nested trip fields.
       return (Array.isArray(trips) ? trips : [])
-        .filter(t => t && typeof t === "object" && !Array.isArray(t) && t.id)
+        .filter(t => t && typeof t === "object" && !Array.isArray(t) && t.id && !isBundledSampleTrip(t))
         .map(source => {
           const t = { ...source };
           t.title = typeof t.title === "string" && t.title.trim() ? t.title : "Untitled journey";
@@ -1811,12 +1820,18 @@
           return;
         }
         if (data && Array.isArray(data.trips) && data.trips.length > 0) {
-          data.trips = hydrateTripsFromCloud(data.trips);
-          applySavedPayload(data);
-          renderHeaderAndHero();
-          renderActiveView();
-          if (statusEl) statusEl.textContent = `Live Synced (${displayName})`;
-          showToast(`Synced latest trips for ${displayName}`);
+          const personalTrips = hydrateTripsFromCloud(data.trips);
+          if (personalTrips.length) {
+            data.trips = personalTrips;
+            applySavedPayload(data);
+            renderHeaderAndHero();
+            renderActiveView();
+            if (statusEl) statusEl.textContent = `Live Synced (${displayName})`;
+            showToast(`Synced latest trips for ${displayName}`);
+          } else {
+            console.warn("FlipWander: ignored bundled sample trips in cloud profile.");
+            if (!state.trips.length) showNoSavedJourneys("The cloud profile contains only the original sample trips, not your personal itinerary.");
+          }
         }
       }, (err) => {
         console.warn("Firestore realtime sync error:", err);
@@ -1837,6 +1852,7 @@
           const data = doc.data();
           if (data && Array.isArray(data.trips) && data.trips.length > 0) {
             data.trips = hydrateTripsFromCloud(data.trips);
+            if (!data.trips.length) throw new Error("Cloud profile contains only bundled sample trips, no personal journeys were loaded.");
             applySavedPayload(data);
             saveState();
             renderHeaderAndHero();
@@ -1916,8 +1932,8 @@
 
     let state = {
       user: null,
-      trips: createDefaultTrips(),
-      activeTripId: "trip_tokyo_2026",
+      trips: [],
+      activeTripId: "",
       activeDayIndex: -1,
       bookPageIndex: 0,
       activeView: "home",
@@ -2115,13 +2131,23 @@
       return false;
     }
 
+    function showNoSavedJourneys(message) {
+      const view = document.getElementById("viewContainer");
+      if (!view) return;
+      view.innerHTML = '<section class="p-8 text-center"><h2 class="text-xl font-bold">No saved journeys loaded</h2><p class="mt-2">FlipWander has not replaced your trips with sample data.</p><p class="mt-2 text-sm opacity-70" id="fwNoJourneyDetail"></p><button id="fwOpenAccount" type="button" class="mt-4 px-4 py-2 rounded bg-green-800 text-white">Check account / sign in</button></section>';
+      const detail = document.getElementById("fwNoJourneyDetail");
+      if (detail) detail.textContent = message || "Sign in with the Google account that contains your saved journeys, or open a previously shared trip link.";
+      const account = document.getElementById("fwOpenAccount");
+      if (account) account.addEventListener("click", openAuthModal);
+    }
+
     function applySavedPayload(parsed) {
       if (!parsed || typeof parsed !== "object") throw new Error("Saved journey data is invalid");
       const hasTripPayload = Object.prototype.hasOwnProperty.call(parsed, "trips");
       const loadedTrips = hydrateTripsFromCloud(parsed.trips);
       if (loadedTrips.length) state.trips = loadedTrips;
-      else if (hasTripPayload) throw new Error("Saved data contains no valid journey records");
-      else if (!Array.isArray(state.trips) || !state.trips.length) state.trips = createDefaultTrips();
+      else if (hasTripPayload) throw new Error("Saved data contains no personal journey records (sample trips are ignored)");
+      else if (!Array.isArray(state.trips) || !state.trips.length) throw new Error("No saved journeys were found");
 
       if (pendingSharedTrip && pendingSharedTrip.id) {
         const shared = hydrateTripsFromCloud([pendingSharedTrip])[0];
@@ -6244,7 +6270,7 @@ ${rawText.slice(0, 28000)}`;
         }
         // Continue wiring navigation and cloud recovery without rendering sample data.
       }
-      if (!savedStateLoadFailed) {
+      if (!savedStateLoadFailed && state.trips.length) {
         try {
           renderHeaderAndHero();
           renderActiveView();
