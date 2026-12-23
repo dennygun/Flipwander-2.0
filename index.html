@@ -2561,7 +2561,7 @@
         ]) : [])
       ];
       const searchable = parts.filter(value => typeof value === "string").join(" ").toLowerCase();
-      return /\\bkyushu\\b|fukuoka|beppu|kumamoto|yufuin|aso|nagasaki|oita|kagoshima/.test(searchable);
+      return /\bkyushu\b|fukuoka|beppu|kumamoto|yufuin|aso|nagasaki|oita|kagoshima/.test(searchable);
     }
 
     function renderHomeView(container) {
