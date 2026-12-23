@@ -2605,7 +2605,7 @@
       if (isNaN(base.getTime())) return null;
       const entries = [];
       (trip.days || []).forEach((day, dayIndex) => (day.stops || []).forEach((stop, stopIndex) => {
-        const match = String(stop && stop.time || "").match(/^(\\d{1,2}):(\\d{2})$/);
+        const match = String(stop && stop.time || "").match(/^(\d{1,2}):(\d{2})$/);
         if (!match || !stop.name) return;
         const date = new Date(base.getTime());
         date.setUTCDate(date.getUTCDate() + dayIndex);
