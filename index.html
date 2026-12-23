@@ -2714,14 +2714,27 @@
           saveState();
           renderHeaderAndHero();
           renderActiveView();
-          window.scrollTo({top:0,behavior:"smooth"});
-          requestAnimationFrame(() => {
+          // The Daily Edition can finish laying out after the first animation frame,
+          // especially on mobile when images and fonts change card heights. Re-align
+          // the selected stop after layout settles instead of relying on one early scroll.
+          const alignSelectedStop = () => {
             const target = document.querySelector(`[data-open-stop="${dayIdx}:${stopIdx}"]`);
-            if (target) {
-              target.classList.add("fw-selected-itinerary-stop");
-              target.scrollIntoView({behavior:"smooth",block:"center"});
-              window.setTimeout(() => target.classList.remove("fw-selected-itinerary-stop"), 2600);
-            }
+            if (!target || !target.isConnected) return false;
+            target.classList.add("fw-selected-itinerary-stop");
+            const header = document.getElementById("mainHeader");
+            const headerHeight = header ? header.getBoundingClientRect().height : 0;
+            const top = window.scrollY + target.getBoundingClientRect().top - headerHeight - 22;
+            window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+            return true;
+          };
+          requestAnimationFrame(() => {
+            alignSelectedStop();
+            window.setTimeout(alignSelectedStop, 280);
+            window.setTimeout(alignSelectedStop, 750);
+            window.setTimeout(() => {
+              const target = document.querySelector(`[data-open-stop="${dayIdx}:${stopIdx}"]`);
+              if (target) target.classList.remove("fw-selected-itinerary-stop");
+            }, 3200);
           });
         });
       });
