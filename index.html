@@ -2583,10 +2583,10 @@
 
     function getTripStartDateForClock(trip, clock) {
       if (trip && trip.startDate) {
-        const match = String(trip.startDate).match(/^(\\d{4})-(\\d{2})-(\\d{2})/);
+        const match = String(trip.startDate).match(/^(\d{4})-(\d{2})-(\d{2})/);
         if (match) return match[1] + "-" + match[2] + "-" + match[3];
       }
-      const range = String(trip && trip.dates || "").match(/([A-Za-z]{3,9})\\s+(\\d{1,2})\\s*[–-]\\s*([A-Za-z]{3,9})?\\s*(\\d{1,2})/);
+      const range = String(trip && trip.dates || "").match(/([A-Za-z]{3,9})\s+(\d{1,2})\s*[–-]\s*([A-Za-z]{3,9})?\s*(\d{1,2})/);
       if (!range) return "";
       const months = ["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
       const startMonth = months.findIndex(month => month === range[1].slice(0,3).toLowerCase()) + 1;
