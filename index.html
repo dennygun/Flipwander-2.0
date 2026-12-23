@@ -299,6 +299,10 @@
     .fw-trip-foot{display:flex;justify-content:space-between;gap:8px;margin-top:10px;font-size:10px;color:#777D73}
     .fw-next-stop{margin-top:15px;padding:11px 12px;background:#f2f1ea;border-left:2px solid var(--fw-green);display:flex;flex-direction:column;gap:4px;min-width:0}
     .fw-next-stop-label{font-size:8px;letter-spacing:1.25px;font-weight:800;color:var(--fw-green)}
+    .fw-next-stop-row{display:flex;flex-direction:column;gap:4px;min-width:0}
+    .fw-next-stop-row+.fw-next-stop-row{border-top:1px solid #dfded5;margin-top:9px;padding-top:9px}
+    .fw-next-stop-row .fw-next-stop-label{font-size:8px}
+    .fw-next-stop-row small{font-size:9px;color:#777D73}
     .fw-next-stop-link{display:flex;align-items:center;gap:6px;text-align:left;font:600 15px 'Playfair Display',Georgia,serif;color:var(--fw-ink);line-height:1.25;overflow-wrap:anywhere;width:100%}
     .fw-next-stop-link span{font:600 12px 'DM Sans',sans-serif;color:var(--fw-green)}
     .fw-next-stop-link:focus-visible{outline:2px solid var(--fw-green);outline-offset:3px;border-radius:3px}
@@ -2578,7 +2582,10 @@
       const text = [trip && trip.title, trip && trip.destination, trip && trip.country].filter(Boolean).join(" ").toLowerCase();
       const stops = (trip && Array.isArray(trip.days) ? trip.days : []).flatMap(day => Array.isArray(day && day.stops) ? day.stops : []);
       const japanCoords = stops.some(stop => typeof stop.lat === "number" && stop.lat >= 24 && stop.lat <= 46 && typeof stop.lng === "number" && stop.lng >= 122 && stop.lng <= 154);
-      const timeZone = /japan|kyushu|fukuoka|beppu|kumamoto|yufuin|aso|oita|nagasaki|tokyo|osaka|kyoto/.test(text) || japanCoords ? "Asia/Tokyo" : (Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC");
+      // Follow the device timezone. Phones normally switch to the destination timezone
+      // when the traveller arrives; use the itinerary destination only as a fallback.
+      let timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      if (!timeZone) timeZone = (/japan|kyushu|fukuoka|beppu|kumamoto|yufuin|aso|oita|nagasaki|tokyo|osaka|kyoto/.test(text) || japanCoords) ? "Asia/Tokyo" : "UTC";
       const parts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
         timeZone, year: "numeric", month: "2-digit", day: "2-digit",
         hour: "2-digit", minute: "2-digit", hourCycle: "h23"
@@ -2602,12 +2609,12 @@
       return year + "-" + String(startMonth).padStart(2,"0") + "-" + String(Number(range[2])).padStart(2,"0");
     }
 
-    function getJourneyMoment(trip) {
+    function getJourneyMoments(trip) {
       const clock = getTripClockContext(trip);
       const startDate = getTripStartDateForClock(trip, clock);
-      if (!startDate) return null;
+      if (!startDate) return { happening: null, next: null, status: "unscheduled" };
       const base = new Date(startDate + "T12:00:00Z");
-      if (isNaN(base.getTime())) return null;
+      if (isNaN(base.getTime())) return { happening: null, next: null, status: "unscheduled" };
       const entries = [];
       (trip.days || []).forEach((day, dayIndex) => (day.stops || []).forEach((stop, stopIndex) => {
         const match = String(stop && stop.time || "").match(/^(\d{1,2}):(\d{2})$/);
@@ -2622,12 +2629,27 @@
         });
       }));
       entries.sort((a,b) => a.date.localeCompare(b.date) || a.minute-b.minute || a.stopIndex-b.stopIndex);
-      if (!entries.length) return null;
+      if (!entries.length) return { happening: null, next: null, status: "unscheduled" };
+      const now = clock.today + "T" + String(Math.floor(clock.minuteOfDay/60)).padStart(2,"0") + ":" + String(clock.minuteOfDay%60).padStart(2,"0");
+      const firstDate = entries[0].date;
+      const last = entries[entries.length-1];
+      const lastEnd = last.date + "T" + String(Math.floor((last.minute+last.duration)/60)%24).padStart(2,"0") + ":" + String((last.minute+last.duration)%60).padStart(2,"0");
       const current = entries.find(item => item.date === clock.today && clock.minuteOfDay >= item.minute && clock.minuteOfDay < item.minute + item.duration);
-      if (current) return { kind: "now", ...current, timeZone: clock.timeZone };
+      if (current) {
+        const next = entries.find(item => item.date > current.date || (item.date === current.date && item.minute >= current.minute + current.duration));
+        return { happening: current, next: next || null, status: "active", timeZone: clock.timeZone };
+      }
       const next = entries.find(item => item.date > clock.today || (item.date === clock.today && item.minute > clock.minuteOfDay));
-      if (next) return { kind: "next", ...next, timeZone: clock.timeZone };
-      return { kind: "complete", ...entries[entries.length - 1], timeZone: clock.timeZone };
+      if (next) {
+        const started = clock.today > firstDate || (clock.today === firstDate && clock.minuteOfDay >= entries[0].minute);
+        return {
+          happening: started ? null : { kind: "not-started" },
+          next,
+          status: "upcoming",
+          timeZone: clock.timeZone
+        };
+      }
+      return { happening: { kind: "complete" }, next: null, status: "complete", last, timeZone: clock.timeZone };
     }
 
     function renderHomeView(container) {
@@ -2662,21 +2684,25 @@
       };
       const cards = state.trips.map(trip => {
         const stopCount = stopsTotal(trip);
-        const moment = getJourneyMoment(trip);
+        const moments = getJourneyMoments(trip);
         const destinations = [...new Set((trip.days || []).flatMap(day => (day.stops || []).map(stop => String(stop.name || "").split(",").slice(-1)[0].trim()).filter(Boolean)))].slice(0,2).join(" · ");
         const wallpaper = (trip.days || []).some(day => (day.stops || []).length);
-        const momentLabel = moment ? (moment.kind === "now" ? "HAPPENING NOW" : moment.kind === "next" ? "UP NEXT" : "JOURNEY COMPLETE") : "ITINERARY";
-        const momentName = moment ? (moment.kind === "complete" ? "All scheduled stops completed" : moment.stop.name) : (stopCount ? "Open itinerary" : "No stops planned");
-        const momentTime = moment ? (moment.kind === "complete" ? "Last stop: " : "") + moment.date + " · " + String(Math.floor(moment.minute/60)).padStart(2,"0") + ":" + String(moment.minute%60).padStart(2,"0") : stopCount + " places planned";
-        const nextStopAction = moment && moment.kind !== "complete"
-          ? `<button type="button" class="fw-next-stop-link" data-home-next-stop="${escapeHtml(trip.id)}" data-day-idx="${moment.dayIndex}" data-stop-idx="${moment.stopIndex}" aria-label="Open ${escapeHtml(moment.stop.name)} in Daily Edition">${escapeHtml(momentName)} <span aria-hidden="true">↗</span></button>`
-          : `<strong>${escapeHtml(momentName)}</strong>`;
+        const momentTime = item => item && item.date ? item.date + " · " + String(Math.floor(item.minute/60)).padStart(2,"0") + ":" + String(item.minute%60).padStart(2,"0") : "";
+        const momentRow = (label, item, emptyText, clickable) => {
+          const name = !item ? emptyText : item.kind === "not-started" ? "Trip has not started" : item.kind === "complete" ? "Journey completed" : item.stop.name;
+          const action = item && item.stop && clickable
+            ? `<button type="button" class="fw-next-stop-link" data-home-next-stop="${escapeHtml(trip.id)}" data-day-idx="${item.dayIndex}" data-stop-idx="${item.stopIndex}" aria-label="Open ${escapeHtml(item.stop.name)} in Daily Edition">${escapeHtml(name)} <span aria-hidden="true">↗</span></button>`
+            : `<strong>${escapeHtml(name)}</strong>`;
+          return `<div class="fw-next-stop-row"><span class="fw-next-stop-label">${label}</span>${action}${item && item.date ? `<small>${escapeHtml(momentTime(item))}</small>` : ""}</div>`;
+        };
+        const journeyMomentsHtml = momentRow("HAPPENING NOW", moments.happening, "No scheduled stop right now", false)
+          + momentRow("UP NEXT", moments.next, moments.status === "complete" ? "No more scheduled stops" : "No upcoming stop scheduled", true);
         return `<article class="fw-trip-card" data-home-trip="${escapeHtml(trip.id)}" tabindex="0" role="button" aria-label="Open ${escapeHtml(trip.title)}">
           <div class="fw-trip-image ${wallpaper ? "fw-trip-image-mosaic" : ""}" style="${wallpaper ? "" : "background-image:url('" + escapeHtml(trip.coverImage || IMG_TOKYO_COVER) + "')"}">${wallpaper ? wallpaperTiles(trip) : ""}<span>${escapeHtml(destinations || "Your next destination")}</span></div>
           <div class="fw-trip-body"><div class="fw-trip-title">${escapeHtml(trip.title)}</div>
             <div class="fw-trip-meta"><span>${escapeHtml(dateLabel(trip))}</span><span>${(trip.days || []).length} days</span></div>
-            <div class="fw-next-stop"><span class="fw-next-stop-label">${momentLabel}</span>${nextStopAction}<small>${escapeHtml(momentTime)}</small></div>
-            <div class="fw-trip-foot"><span>${stopCount} itinerary items</span><span class="fw-trip-status">${moment && moment.kind === "now" ? "In progress" : moment && moment.kind === "next" ? "Coming up" : moment && moment.kind === "complete" ? "Completed" : "Planned"}</span></div>
+            <div class="fw-next-stop fw-next-stop-stack">${journeyMomentsHtml}</div>
+            <div class="fw-trip-foot"><span>${stopCount} itinerary items</span><span class="fw-trip-status">${moments.status === "active" ? "In progress" : moments.status === "complete" ? "Completed" : moments.status === "upcoming" ? "Coming up" : "Planned"}</span></div>
           </div></article>`;
       }).join("");
       container.innerHTML = `<div class="fw-home">
