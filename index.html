@@ -1718,8 +1718,12 @@
           closeModal();
           await migrateLegacyFlipWanderData(fbUser);
           await pullFromFirestore(fbUser.uid, displayName);
-          renderHeaderAndHero();
-          renderActiveView();
+          if (state.trips.length) {
+            renderHeaderAndHero();
+            renderActiveView();
+          } else {
+            showNoSavedJourneys("Signed in as " + (fbUser.email || displayName) + ", but no personal journeys were found in this cloud profile. Open a previously shared trip link if you have one.");
+          }
         }
         window._handleFirebaseUser = handleFirebaseUser;
 
@@ -1812,6 +1816,7 @@
           // A missing cloud document must not overwrite or replace locally saved journeys.
           if (statusEl) statusEl.textContent = "No cloud copy found, local journeys preserved";
           console.warn("FlipWander: cloud profile does not exist; automatic default-trip upload skipped.");
+          if (!state.trips.length) showNoSavedJourneys("This Google account has no cloud journey document. Your browser's saved data has not been overwritten.");
           return;
         }
         const data = doc.data();
@@ -6309,10 +6314,14 @@ ${rawText.slice(0, 28000)}`;
         }
       }
       }
+      let firebaseStarted = false;
       try {
-        initFirebaseIfConfigured();
+        firebaseStarted = initFirebaseIfConfigured();
       } catch (err) {
         console.warn("FlipWander cloud sync could not start:", err);
+      }
+      if (!firebaseStarted && !state.trips.length) {
+        showNoSavedJourneys("No local journey data was found and cloud sign-in is unavailable. Your existing data has not been replaced.");
       }
       // Never hold the initial app render behind a shared-link network request.
       tryLoadSharedHash().catch(err => console.warn("FlipWander shared-link startup failed:", err));
